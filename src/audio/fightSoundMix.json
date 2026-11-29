@@ -1,0 +1,79 @@
+{
+  "air_dash": [
+    {
+      "key": "sfx-air_dash_1",
+      "name": "air_dash_1.wav",
+      "chance": 58.96,
+      "volume": 20,
+      "seek": 0.135
+    },
+    {
+      "key": "sfx-air_dash_2",
+      "name": "air_dash_2.wav",
+      "chance": 29.39,
+      "volume": 20,
+      "seek": 0.085
+    },
+    {
+      "key": "sfx-air_dash_4",
+      "name": "air_dash_4.wav",
+      "chance": 11.65,
+      "volume": 20,
+      "seek": 0.135
+    }
+  ],
+  "heavy_hit": [
+    {
+      "key": "sfx-heavy_hit_1",
+      "name": "heavy_hit_1.wav",
+      "chance": 55.63,
+      "volume": 200,
+      "seek": 0.295
+    },
+    {
+      "key": "sfx-heavy_hit_2",
+      "name": "heavy_hit_2.wav",
+      "chance": 27.76,
+      "volume": 115,
+      "seek": 0.022
+    },
+    {
+      "key": "sfx-heavy_hit_3",
+      "name": "heavy_hit_3.wav",
+      "chance": 16.61,
+      "volume": 105,
+      "seek": 0.606
+    }
+  ],
+  "round_timeout": [],
+  "round_win": [
+    {
+      "key": "sfx-round_win",
+      "name": "round_win.wav",
+      "chance": 100,
+      "volume": 60
+    }
+  ],
+  "start_fight": [
+    {
+      "key": "sfx-start_fight_1",
+      "name": "start_fight_1.wav",
+      "chance": 66.74,
+      "volume": 100
+    },
+    {
+      "key": "sfx-start_fight_2",
+      "name": "start_fight_2.wav",
+      "chance": 33.26,
+      "volume": 100
+    }
+  ],
+  "ultimate_ready": [
+    {
+      "key": "sfx-ultimate_ready",
+      "name": "ultimate_ready.wav",
+      "chance": 100,
+      "volume": 40
+    }
+  ]
+}

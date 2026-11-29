@@ -1,10 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { FightSounds, selectSoundVariant } from '../audio/FightSounds';
+import { FightSounds } from '../audio/FightSounds';
+import { defaultFightSoundMix, fightSoundEffects, selectSoundVariant } from '../audio/fightSoundCatalog';
+import { balanceSoundChances } from '../dev/audioOverrides';
 import { Simulation } from '../engine/simulation/Simulation';
 import { createGameConfig } from '../engine/data/gameConfig';
 import { texas } from '../engine/data/fighters/texas';
 import { bob } from '../engine/data/fighters/bob';
 import type { FrameInput } from '../input/types';
+
+vi.mock('../audio/fightSoundMix.json', () => ({ default: {} }));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -26,6 +30,27 @@ it('announces the round, dashes, full rage, and final result only once per event
   snapshot.phase = 'round-over'; snapshot.roundWinnerId = 'player-1'; snapshot.roundWins = [2,0];
   sounds.observe(snapshot); snapshot.elapsedFrames += 160; sounds.observe(snapshot); sounds.observe(snapshot);
   expect(play.mock.calls.filter(call => call[0] === 'sfx-victory')).toHaveLength(1);
+});
+
+it('attenuates both prefilled rage cues on each tutorial reset and keeps earned rage at full gain', () => {
+  const play = vi.fn();
+  const sounds = new FightSounds({ cache: { audio: { exists: () => true } }, sound: { play } } as never, true);
+  const sim = new Simulation(createGameConfig(1024, 576), [bob, texas], { training: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    sim.resetMatch();
+    sim.fillTrainingRage();
+    sounds.reset();
+    const snapshot = sim.snapshot();
+    sounds.observe(snapshot, 0.2);
+    expect(play.mock.calls).toEqual(Array(2).fill(['sfx-ultimate_ready', { volume: 0.2 }]));
+    play.mockClear();
+    snapshot.characters[0].rage = 0;
+    sounds.observe(snapshot, 0.2);
+    snapshot.characters[0].rage = snapshot.characters[0].maxRage;
+    sounds.observe(snapshot, 0.2);
+    expect(play.mock.calls).toEqual([['sfx-ultimate_ready', { volume: 1 }]]);
+    play.mockClear();
+  }
 });
 
 it('uses heavy footsteps only for SM0G-000 and plays each SM0G-000 step when a foot lands', () => {
@@ -66,9 +91,36 @@ it('plays the arcade loss only when the player loses the match', () => {
 });
 
 it('selects variants with the requested weights, normalized for fewer files', () => {
-  expect([.01,.51,.76,.91].map(value => selectSoundVariant(4,value))).toEqual([1,2,3,4]);
-  expect([.65,.68].map(value => selectSoundVariant(2,value))).toEqual([1,2]);
-  expect([.49,.50,.75,.90,.95].map(value => selectSoundVariant(5,value))).toEqual([1,2,3,4,5]);
+  expect([.01,.51,.76,.91].map(value => selectSoundVariant(defaultFightSoundMix('heavy_hit'), value)?.key))
+    .toEqual(['sfx-heavy_hit_1', 'sfx-heavy_hit_2', 'sfx-heavy_hit_3', 'sfx-heavy_hit_4']);
+  expect([.65,.68].map(value => selectSoundVariant(defaultFightSoundMix('grab'), value)?.key)).toEqual(['sfx-grab_1', 'sfx-grab_2']);
+  expect([.49,.50,.75,.90,.95].map(value => selectSoundVariant(defaultFightSoundMix('steps'), value)?.key))
+    .toEqual(['sfx-steps_1', 'sfx-steps_2', 'sfx-steps_3', 'sfx-steps_4', 'sfx-steps_5']);
+});
+
+it('keeps every mix at 100% and reserves at least 1% for each edited variant', () => {
+  for (const effect of fightSoundEffects) {
+    const defaults = defaultFightSoundMix(effect);
+    if (!defaults.length) continue;
+    expect(defaults.reduce((sum, sound) => sum + Math.round(sound.chance * 100), 0)).toBe(10000);
+  }
+  const steps = defaultFightSoundMix('steps');
+  const max = balanceSoundChances(steps, steps[0].key, 100);
+  expect(max.map(sound => sound.chance)).toEqual([96, 1, 1, 1, 1]);
+  const min = balanceSoundChances(max, steps[0].key, 0);
+  expect(min.map(sound => sound.chance)).toEqual([1, 24.75, 24.75, 24.75, 24.75]);
+  expect(selectSoundVariant(min, .009)?.key).toBe(steps[0].key);
+  expect(selectSoundVariant(min, .01)?.key).toBe(steps[1].key);
+});
+
+it('rebalances additions and removals, including a silent group', () => {
+  const [original] = defaultFightSoundMix('block');
+  const imported = { key: 'local', name: 'local.wav', chance: 100, volume: 75 };
+  const choices = balanceSoundChances([original, imported], imported.key, 50);
+  expect(choices.map(sound => sound.chance)).toEqual([50, 50]);
+  expect(selectSoundVariant(choices, .5)?.volume).toBe(75);
+  expect(balanceSoundChances(choices.slice(1))).toEqual([imported]);
+  expect(selectSoundVariant(balanceSoundChances([]))).toBeUndefined();
 });
 
 it('plays lasso and landing sounds once at their corresponding transitions', () => {

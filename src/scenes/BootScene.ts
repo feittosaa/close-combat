@@ -3,7 +3,7 @@ import { wallpapers } from '../ui/wallpapers';
 import { loadInterfaceFonts } from '../ui/hudTheme';
 import { configureUiCamera } from '../rendering/presentation';
 import { preloadFighterIcons } from '../ui/fighterArt';
-import { preloadFightSounds } from '../audio/FightSounds';
+import { preloadFightSounds } from '../audio/fightSoundCatalog';
 import { preloadContactEffects } from '../rendering/contactEffects';
 import { showLoadingScreen } from '../ui/loadingScreen';
 

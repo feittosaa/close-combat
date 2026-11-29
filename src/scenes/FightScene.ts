@@ -47,7 +47,8 @@ import { TrainingHud } from '../ui/TrainingHud';
 import { ArcadeController, type ArcadeDifficulty } from '../engine/combat/ArcadeController';
 import { arcadeRoutes } from '../training/arcadeRoutes';
 import { createArcadeRun, isTrainingMode, opponentFor, stageForMatch, matchPalettes, type ArcadeRun, type FightSetup, type MatchMode } from './matchSetup';
-import { FightSounds, preloadFightSounds } from '../audio/FightSounds';
+import { FightSounds } from '../audio/FightSounds';
+import { preloadFightSounds } from '../audio/fightSoundCatalog';
 import { UltimateOverlay } from '../ui/UltimateOverlay';
 import type { HitEvent } from '../engine/combat/AttackResolver';
 import type { SimulationSnapshot } from '../engine/simulation/Simulation';
@@ -453,7 +454,7 @@ export class FightScene extends Phaser.Scene {
       this.knockoutAt = snapshot.knockoutStartedAt; this.knockoutSlowRemaining = 2000;
     }
     if (snapshot.knockoutStartedAt === undefined) this.knockoutAt = undefined;
-    this.fightSounds?.observe(snapshot);
+    this.fightSounds?.observe(snapshot, this.tutorial ? 0.2 : 1);
     snapshot.characters.forEach((character, index) => {
       if (character.ultimateImpactFrame === snapshot.frame - 1) this.cameras.main.shake(110, 0.003);
       if (character.rush && !this.rushActive[index]) this.rushEffect?.play(character.x, character.y);

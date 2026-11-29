@@ -1,5 +1,6 @@
 import { characters } from '../engine/data/characters';
 import { installAssetOverrides } from './assetOverrides';
+import { installAudioOverrides } from './audioOverrides';
 import { DevTuning, loadOverrides } from './devOverrides';
 
 /**
@@ -8,4 +9,6 @@ import { DevTuning, loadOverrides } from './devOverrides';
  */
 export const devTuning = new DevTuning(characters, loadOverrides());
 
-export function installDevTools(): Promise<void> { return installAssetOverrides(); }
+export async function installDevTools(): Promise<void> {
+  await Promise.all([installAssetOverrides(), installAudioOverrides()]);
+}

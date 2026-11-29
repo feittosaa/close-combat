@@ -7,61 +7,9 @@ import { TEXAS_GRAB_SHOTS } from '../engine/combat/texasGrab';
 import { effectGain } from './audioSettings';
 import { getSm0gPose } from '../rendering/animations/sm0gSprites';
 
-const files = import.meta.glob<string>('../assets/audio/effects/*.wav', { eager: true, query: '?url', import: 'default' });
-const variants = {
-  block: ['block_1'], perfect_block: ['perfect_block_1', 'perfect_block_2'],
-  hit: ['hit_1', 'hit_2', 'hit_3'],
-  heavy_hit: ['heavy_hit_1', 'heavy_hit_2', 'heavy_hit_3', 'heavy_hit_4'],
-  magical_arms: ['magical_arms_1', 'magical_arms_2'], magical_shot: ['magical_shot_1', 'magical_shot_2', 'magical_shot_3', 'magical_shot_4'],
-  landing: ['landing_1', 'landing_2', 'landing_3', 'landing_4', 'landing_5'], counter_hit: ['counter_hit_1', 'counter_hit_2', 'counter_hit_3'],
-  steps: ['steps_1', 'steps_2', 'steps_3', 'steps_4', 'steps_5'],
-  heavy_step: ['heavy_step_1', 'heavy_step_2', 'heavy_step_3', 'heavy_step_4'],
-  sm0g_step: ['heavy_step_1', 'heavy_step_2', 'heavy_step_3', 'heavy_step_4'],
-  magic_explosion: ['magic_explosion_1', 'magic_explosion_2'], start_fight: ['start_fight_1', 'start_fight_2', 'start_fight_3'],
-  push_hit: ['push_hit_1', 'push_hit_2'], combo_breaker: ['combo_breaker_1', 'combo_breaker_2'],
-  grab: ['grab_1', 'grab_2'], throw: ['throw_1', 'throw_2'],
-  kick_on_the_ground: ['kick_on_the_ground_1', 'kick_on_the_ground_2'],
-  dash: ['dash_1', 'dash_2'], air_dash: ['air_dash_1', 'air_dash_2', 'air_dash_3', 'air_dash_4'],
-  lace_error: ['lace_error'], ultimate_ready: ['ultimate_ready'], round_start: ['round_start'], final_round: ['final_round'],
-  victory: ['victory'], defeat: ['defeat'],
-  lace_draw: ['lace_draw'], lace_catch: ['lace_catch'], pistol_draw: ['pistol_draw'],
-  ultimate_activation: ['ultimate_activation'], lose_arcade_mode: ['lose_arcade_mode'], round_timeout: ['round_timeout'],
-  round_win: ['round_win'], urgent_10_seconds_left: ['urgent_10_seconds_left'],
-} as const;
-type Effect = keyof typeof variants;
-const volumes: Partial<Record<Effect, number>> = {
-  dash: .2, air_dash: .2, magical_shot: .392, magical_arms: .8, steps: .2, heavy_step: .2, sm0g_step: .6, hit: 1.15, heavy_hit: 1.15, block: 1.15, perfect_block: 1.15,
-};
-// Keep 25 ms before each measured waveform peak to retain the impact's attack.
-const impactSeek: Readonly<Record<string, number>> = {
-  heavy_hit_1: .295, heavy_hit_2: .022, heavy_hit_3: .606, heavy_hit_4: .400,
-  landing_1: .275, landing_2: .386, landing_3: .510, landing_4: .405, landing_5: .989,
-  heavy_step_1: .205, heavy_step_2: .215, heavy_step_3: .215,
-  lace_error: .415,
-  steps_5: .315, air_dash_1: .135, air_dash_3: .385, air_dash_4: .135,
-  magical_shot_3: .215, magical_shot_4: .245, magical_arms_1: .365,
-  push_hit_1: .495, push_hit_2: .285, counter_hit_3: .285,
-  combo_breaker_1: .295, combo_breaker_2: .195, grab_1: .325, grab_2: .225,
-  block_1: .045, hit_3: .045, counter_hit_1: .065, counter_hit_2: .025,
-  steps_1: .045, air_dash_2: .085, magical_shot_1: .035, magical_shot_2: .095,
-  lace_draw: .065, lace_catch: .065, kick_on_the_ground_2: .015, magic_explosion_1: .015,
-};
+import { fightSoundMix, selectSoundVariant, type FightSoundEffect } from './fightSoundCatalog';
+
 const PISTOL_DRAW_DELAY = 42;
-
-export function selectSoundVariant(count: number, random = Math.random()): number {
-  const weights = count === 5 ? [50, 25, 15, 5, 5] : [50, 25, 15, 10];
-  const total = weights.slice(0, count).reduce((sum, weight) => sum + weight, 0);
-  let value = Math.max(0, Math.min(random, 1 - Number.EPSILON)) * total;
-  for (let i = 0; i < count; i++) { value -= weights[i]; if (value < 0) return i + 1; }
-  return count;
-}
-
-export function preloadFightSounds(scene: Phaser.Scene): void {
-  for (const [path, url] of Object.entries(files)) {
-    const key = `sfx-${path.split('/').pop()!.replace('.wav', '')}`;
-    if (!scene.cache.audio.exists(key)) scene.load.audio(key, url);
-  }
-}
 
 /** Presentation-only observer, sampled after each simulation tick. */
 export class FightSounds {
@@ -104,12 +52,11 @@ export class FightSounds {
     if (this.sm0gFootDrawing.get(character.characterId) !== pose.drawing) this.play('sm0g_step');
     this.sm0gFootDrawing.set(character.characterId, pose.drawing);
   }
-  private play(effect: Effect): void {
-    const choices: readonly string[] = variants[effect];
-    const name = choices[selectSoundVariant(choices.length) - 1];
-    const key = `sfx-${name}`;
-    const seek = impactSeek[name];
-    if (this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume: effectGain(volumes[effect] ?? 1), ...(seek ? { seek } : {}) });
+  private play(effect: FightSoundEffect, gain = 1): void {
+    const choice = selectSoundVariant(fightSoundMix(effect));
+    if (choice && this.scene.cache.audio.exists(choice.key)) {
+      this.scene.sound.play(choice.key, { volume: effectGain(choice.volume / 100 * gain), ...(choice.seek ? { seek: choice.seek } : {}) });
+    }
   }
   prepareRound(snapshot: SimulationSnapshot): void {
     if (this.training || snapshot.round === this.announcedRound) return;
@@ -117,8 +64,9 @@ export class FightSounds {
     if (snapshot.round > 1 && snapshot.roundWins.every(wins => wins === this.winsToFinish - 1)) this.play('final_round');
     else this.play('round_start');
   }
-  observe(snapshot: SimulationSnapshot): void {
-    if (snapshot.round !== this.round) {
+  observe(snapshot: SimulationSnapshot, initialRageCueGain = 1): void {
+    const firstObservation = snapshot.round !== this.round;
+    if (firstObservation) {
       const announced = this.announcedRound;
       this.reset(); this.announcedRound = announced; this.round = snapshot.round;
       if (!this.training) this.play('start_fight');
@@ -164,7 +112,7 @@ export class FightSounds {
     }
     for (const character of snapshot.characters) {
       const ready = character.maxRage > 0 && character.rage >= RAGE_LEVEL;
-      if (ready && !this.ultimateReady.has(character.characterId)) this.play('ultimate_ready');
+      if (ready && !this.ultimateReady.has(character.characterId)) this.play('ultimate_ready', firstObservation ? initialRageCueGain : 1);
       if (ready) this.ultimateReady.add(character.characterId); else this.ultimateReady.delete(character.characterId);
       if (character.mode === 'dashing') {
         if (!this.dashing.has(character.characterId) && !character.grounded) this.play('air_dash');

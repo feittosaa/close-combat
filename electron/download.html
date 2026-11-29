@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Close Combat</title>
+    <style>
+      body { margin: 0; height: 100vh; display: grid; place-items: center; background: #101014; color: #f1e6c8; font: 16px system-ui, sans-serif; }
+      main { width: min(480px, 80vw); }
+      h1 { font-size: 22px; letter-spacing: .08em; margin: 0 0 8px; }
+      .bar { height: 10px; background: #2a2a31; margin: 20px 0 10px; }
+      .bar > div { height: 100%; width: 0; background: #e23a1c; }
+      p { margin: 0; opacity: .8; }
+      button { margin-top: 16px; padding: 8px 20px; background: #e23a1c; color: #fff; border: 0; font: inherit; cursor: pointer; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CLOSE COMBAT</h1>
+      <p id="message"></p>
+      <div class="bar"><div id="fill"></div></div>
+      <p id="detail"></p>
+      <button id="retry" hidden></button>
+    </main>
+    <script>
+      const text = navigator.language.startsWith('pt')
+        ? { title: 'Baixando os arquivos do jogo (somente na primeira vez)…', error: 'Falha no download: ', retry: 'Tentar de novo' }
+        : { title: 'Downloading game files (first run only)…', error: 'Download failed: ', retry: 'Try again' };
+      const $ = id => document.getElementById(id);
+      const mb = bytes => `${(bytes / 1e6).toFixed(0)} MB`;
+      $('message').textContent = text.title;
+      $('retry').textContent = text.retry;
+      downloader.onProgress(({ received, total, pack, packs }) => {
+        $('fill').style.width = `${(received / total * 100).toFixed(1)}%`;
+        $('detail').textContent = `${mb(received)} / ${mb(total)} · ${pack}/${packs}`;
+      });
+      downloader.onError(message => {
+        $('message').textContent = text.error + message;
+        $('retry').hidden = false;
+      });
+      $('retry').addEventListener('click', () => { $('retry').hidden = true; $('message').textContent = text.title; downloader.retry(); });
+    </script>
+  </body>
+</html>

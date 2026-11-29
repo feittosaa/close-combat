@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, type HotPayload, type Plugin, type ViteDevServer } from 'vite';
+import { InvalidAudioMix, saveFightAudio } from './scripts/save-fight-audio';
 
 /**
  * Sprite intake while the development server runs: every PNG added, replaced or removed in `src/assets/sprites`, and
@@ -161,6 +162,14 @@ function developerSaving(): Plugin {
     '/__dev/overrides': script('scripts/apply-dev-overrides.ts'),
     '/__dev/outlines': script('scripts/apply-outlines.ts'),
     '/__dev/everything': everything,
+    '/__dev/audio': async (request, response) => {
+      try { await saveFightAudio(await form(request)); }
+      catch (error) {
+        if (!(error instanceof InvalidAudioMix)) throw error;
+        response.statusCode = 400; response.end(error.message); return;
+      }
+      response.end('Áudios gravados no código.');
+    },
   };
   return {
     name: 'close-combat-developer-saving',

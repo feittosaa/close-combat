@@ -3,6 +3,7 @@ node_modules/
 
 # Builds e relatórios gerados
 dist/
+release/
 coverage/
 review/
 *.tsbuildinfo

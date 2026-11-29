@@ -2196,7 +2196,7 @@
      }
     ],
     "hits": 1,
-    "damage": 140,
+    "damage": 100,
     "moveIds": [
      "hammer-punch"
     ]
@@ -2235,7 +2235,7 @@
      }
     ],
     "hits": 1,
-    "damage": 165,
+    "damage": 80,
     "moveIds": [
      "grab-launcher"
     ]
@@ -2286,7 +2286,7 @@
      }
     ],
     "hits": 2,
-    "damage": 240,
+    "damage": 260,
     "moveIds": [
      "grab-slam",
      "grab-low"
@@ -2326,7 +2326,7 @@
      }
     ],
     "hits": 2,
-    "damage": 240,
+    "damage": 260,
     "moveIds": [
      "grab-slam",
      "grab-low"
@@ -2383,32 +2383,32 @@
    {
     "steps": [
      {
-      "wait": 4,
+      "wait": 1,
+      "command": "1+2"
+     },
+     {
+      "wait": 20,
       "command": "d,df,f,1"
      },
      {
-      "wait": 37,
-      "command": "4"
+      "wait": 40,
+      "command": "2"
      },
      {
-      "wait": 31,
-      "command": "d,db,b,2"
-     },
-     {
-      "wait": 67,
-      "command": "d,df,f,1+2"
+      "wait": 45,
+      "command": "d,db,b,3"
      }
     ],
     "moveIds": [
+     "double-punch",
      "grab-headbutt",
-     "heavy-kick",
-     "grab-launcher",
-     "hammer-punch"
+     "grab-slam",
+     "grab-low"
     ],
     "hits": 4,
-    "damage": 450,
-    "notation": "d,df,f,1,4,d,db,b,2,d,df,f,1+2",
-    "difficulty": 10.2
+    "damage": 410,
+    "notation": "1+2,d,df,f,1,d,df,f,2,d,db,b,3",
+    "difficulty": 8.8
    },
    {
     "steps": [
@@ -2418,27 +2418,32 @@
      },
      {
       "wait": 37,
-      "command": "f,f,2"
+      "command": "3"
      },
      {
-      "wait": 22,
+      "wait": 20,
       "command": "1+2"
      },
      {
-      "wait": 28,
-      "command": "b,db,d,df,f,2"
+      "wait": 26,
+      "command": "d,df,f,2"
+     },
+     {
+      "wait": 42,
+      "command": "d,db,b,3"
      }
     ],
     "moveIds": [
      "grab-headbutt",
-     "far-arc-punch",
+     "light-kick",
      "double-punch",
-     "grab-throw"
+     "grab-slam",
+     "grab-low"
     ],
-    "hits": 4,
-    "damage": 460,
-    "notation": "d,df,f,1,f,f,2,1+2,b,db,d,df,f,2",
-    "difficulty": 10.7
+    "hits": 5,
+    "damage": 435,
+    "notation": "d,df,f,1,3,1+2,d,df,f,2,d,db,b,3",
+    "difficulty": 11.4
    },
    {
     "steps": [
@@ -2456,77 +2461,64 @@
      },
      {
       "wait": 26,
-      "command": "d,db,b,2"
+      "command": "d,df,f,2"
      },
      {
-      "wait": 47,
-      "command": "u"
-     },
-     {
-      "wait": 2,
-      "command": "1+2"
+      "wait": 42,
+      "command": "d,db,b,3"
      }
     ],
     "moveIds": [
      "grab-headbutt",
      "far-arc-punch",
      "double-punch",
-     "grab-launcher",
-     "air-grab"
+     "grab-slam",
+     "grab-low"
     ],
     "hits": 5,
-    "damage": 615,
-    "notation": "d,df,f,1,f,f,2,1+2,d,db,b,2,no ar + 1+2",
+    "damage": 470,
+    "notation": "d,df,f,1,f,f,2,1+2,d,df,f,2,d,db,b,3",
     "difficulty": 12.6
    },
    {
     "steps": [
      {
-      "wait": 4,
-      "command": "d,df,f,1"
+      "wait": 1,
+      "command": "3"
      },
      {
-      "wait": 37,
-      "command": "f,f,2"
-     },
-     {
-      "wait": 22,
-      "command": "1"
-     },
-     {
-      "wait": 18,
-      "command": "1"
-     },
-     {
-      "wait": 18,
+      "wait": 14,
       "command": "1+2"
      },
      {
       "wait": 26,
-      "command": "d,db,b,2"
+      "command": "d,df,f,1"
      },
      {
-      "wait": 47,
-      "command": "u"
+      "wait": 40,
+      "command": "f,f,2"
      },
      {
-      "wait": 2,
-      "command": "1+2"
+      "wait": 25,
+      "command": "d,df,f,2"
+     },
+     {
+      "wait": 42,
+      "command": "d,db,b,3"
      }
     ],
     "moveIds": [
+     "light-kick",
+     "double-punch",
      "grab-headbutt",
      "far-arc-punch",
-     "light-punch",
-     "light-punch",
-     "double-punch",
-     "grab-launcher",
-     "air-grab"
+     "grab-slam",
+     "grab-low"
     ],
-    "hits": 7,
-    "damage": 655,
-    "notation": "d,df,f,1,f,f,2,1,1,1+2,d,db,b,2,no ar + 1+2",
-    "difficulty": 15.2
+    "hits": 6,
+    "damage": 495,
+    "notation": "3,1+2,d,df,f,1,f,f,2,d,df,f,2,d,db,b,3",
+    "difficulty": 14
    },
    {
     "steps": [
@@ -2556,15 +2548,11 @@
      },
      {
       "wait": 26,
-      "command": "d,db,b,2"
+      "command": "d,df,f,2"
      },
      {
-      "wait": 47,
-      "command": "u"
-     },
-     {
-      "wait": 2,
-      "command": "1+2"
+      "wait": 42,
+      "command": "d,db,b,3"
      }
     ],
     "moveIds": [
@@ -2574,12 +2562,12 @@
      "light-punch",
      "light-punch",
      "double-punch",
-     "grab-launcher",
-     "air-grab"
+     "grab-slam",
+     "grab-low"
     ],
     "hits": 8,
-    "damage": 675,
-    "notation": "d,df,f,1,f,f,2,1,1,1,1+2,d,db,b,2,no ar + 1+2",
+    "damage": 530,
+    "notation": "d,df,f,1,f,f,2,1,1,1,1+2,d,df,f,2,d,db,b,3",
     "difficulty": 16.4
    },
    {
@@ -2614,15 +2602,11 @@
      },
      {
       "wait": 25,
-      "command": "d,db,b,2"
+      "command": "d,df,f,2"
      },
      {
-      "wait": 47,
-      "command": "u"
-     },
-     {
-      "wait": 2,
-      "command": "1+2"
+      "wait": 42,
+      "command": "d,db,b,3"
      }
     ],
     "moveIds": [
@@ -2633,38 +2617,34 @@
      "double-punch",
      "grab-headbutt",
      "far-arc-punch",
-     "grab-launcher",
-     "air-grab"
+     "grab-slam",
+     "grab-low"
     ],
     "hits": 9,
-    "damage": 700,
-    "notation": "3,1,1,1,1+2,d,df,f,1,f,f,2,d,db,b,2,no ar + 1+2",
+    "damage": 555,
+    "notation": "3,1,1,1,1+2,d,df,f,1,f,f,2,d,df,f,2,d,db,b,3",
     "difficulty": 17.9
    },
    {
     "steps": [
      {
-      "wait": 1,
-      "command": "d+3"
+      "wait": 4,
+      "command": "d,df,f,1"
      },
      {
-      "wait": 13,
-      "command": "3"
+      "wait": 37,
+      "command": "f,f,2"
      },
      {
-      "wait": 20,
+      "wait": 22,
+      "command": "1"
+     },
+     {
+      "wait": 18,
       "command": "1+2"
      },
      {
       "wait": 26,
-      "command": "d,df,f,1"
-     },
-     {
-      "wait": 40,
-      "command": "f,f,2"
-     },
-     {
-      "wait": 25,
       "command": "d,db,b,2"
      },
      {
@@ -2672,24 +2652,23 @@
       "command": "d,df,f,1+2"
      },
      {
-      "wait": 31,
-      "command": "d,df,f,2"
+      "wait": 35,
+      "command": "d,db,b,db,d,df,f,1+2"
      }
     ],
     "moveIds": [
-     "crouch-light-kick",
-     "light-kick",
-     "double-punch",
      "grab-headbutt",
      "far-arc-punch",
+     "light-punch",
+     "double-punch",
      "grab-launcher",
      "hammer-punch",
-     "ultimate-grab"
+     "ultimate-soco"
     ],
-    "hits": 8,
-    "damage": 782,
-    "notation": "d+3,3,1+2,d,df,f,1,f,f,2,d,db,b,2,d,df,f,1+2,d,df,f,d,df,f,2",
-    "difficulty": 18.4
+    "hits": 7,
+    "damage": 590,
+    "notation": "d,df,f,1,f,f,2,1,1+2,d,db,b,2,d,df,f,1+2,d,db,b,db,d,df,f,1+2",
+    "difficulty": 19.1
    },
    {
     "steps": [
@@ -2747,7 +2726,7 @@
      "ultimate-soco"
     ],
     "hits": 10,
-    "damage": 840,
+    "damage": 655,
     "notation": "3,1,1,1,1+2,d,df,f,1,f,f,2,d,db,b,2,d,df,f,1+2,d,db,b,db,d,df,f,1+2",
     "difficulty": 23.1
    }
@@ -2764,18 +2743,6 @@
     },
     {
      "wait": 22,
-     "command": "1"
-    },
-    {
-     "wait": 18,
-     "command": "1"
-    },
-    {
-     "wait": 18,
-     "command": "1"
-    },
-    {
-     "wait": 18,
      "command": "1+2"
     },
     {
@@ -2783,33 +2750,45 @@
      "command": "b,db,d,df,f,2"
     },
     {
-     "wait": 51,
+     "wait": 48,
+     "command": "1"
+    },
+    {
+     "wait": 16,
+     "command": "1"
+    },
+    {
+     "wait": 18,
+     "command": "1"
+    },
+    {
+     "wait": 36,
      "command": "u"
     },
     {
      "wait": 2,
-     "command": "2"
+     "command": "1"
     },
     {
-     "wait": 18,
+     "wait": 12,
      "command": "1+2"
     }
    ],
    "moveIds": [
     "grab-headbutt",
     "far-arc-punch",
-    "light-punch",
-    "light-punch",
-    "light-punch",
     "double-punch",
     "grab-throw",
-    "air-heavy-punch",
+    "light-punch",
+    "light-punch",
+    "light-punch",
+    "air-light-punch",
     "air-grab"
    ],
-   "hits": 9,
-   "damage": 735,
-   "notation": "d,df,f,1,f,f,2,1,1,1,1+2,b,db,d,df,f,2,no ar + 2,no ar + 1+2",
-   "difficulty": 19.7
+   "hits": 8,
+   "damage": 480,
+   "notation": "d,df,f,1,f,f,2,1+2,b,db,d,df,f,2,1,1,1,no ar + 1,no ar + 1+2",
+   "difficulty": 32.6
   }
  }
 }

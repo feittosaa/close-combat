@@ -20,10 +20,12 @@ import { addAlternatives, discardAddition, gameImages, markRemoval, pendingAddit
 import { CSS_COLORS, HUD_COLORS, MOVE_FIELDS, RECIPE_FIELDS, SELECTION_FIELDS, type DevOverrides, type MoveTuning, type RecipeTuning, type SelectionTuning } from './devOverrides';
 import { IMAGE_SECTIONS, imageFolder, textureFolder } from './imageCatalog';
 import { devTuning } from './devTools';
+import { AudioPanel } from './AudioPanel';
+import { button, el, input, labelled } from './panelControls';
 import { gamepads } from '../input/GamepadHub';
 import './developer.css';
 
-const TABS = [['endings', 'Finais'], ['sprites', 'Sprites'], ['moves', 'Golpes'], ['combos', 'Combos'], ['colors', 'Cores'], ['selection', 'Seleção'], ['alternatives', 'Alternativas'], ['wallpapers', 'Wallpapers'], ['images', 'Imagens']] as const;
+const TABS = [['endings', 'Finais'], ['sprites', 'Sprites'], ['moves', 'Golpes'], ['combos', 'Combos'], ['colors', 'Cores'], ['selection', 'Seleção'], ['alternatives', 'Alternativas'], ['wallpapers', 'Wallpapers'], ['images', 'Imagens'], ['audio', 'Áudios']] as const;
 /** Areas of the panel that scroll, kept in place when an edit re-renders the same tab. */
 const SCROLLED = '.developer-page, .developer-list, .developer-viewer, .developer-scroll';
 type Tab = typeof TABS[number][0];
@@ -71,6 +73,7 @@ const WALLPAPER_REFERENCE = 1984, WALLPAPER_LIMIT = 3 / 4, UPSCALE_FACTORS = [2,
 export class DeveloperPanel {
   private readonly root = el('section', 'developer-panel');
   private readonly status = el('p', 'developer-status');
+  private readonly audioPanel: AudioPanel;
   private tab: Tab = 'endings';
   private fighterId = characters[0].id;
   private stageId = stages[0].id;
@@ -108,6 +111,7 @@ export class DeveloperPanel {
   };
 
   constructor(private readonly scene: Phaser.Scene, private readonly close: () => void, private readonly changed: () => void = () => undefined) {
+    this.audioPanel = new AudioPanel(scene, this.status);
     this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true'); this.root.setAttribute('aria-label', 'Modo desenvolvedor');
     this.status.setAttribute('role', 'status');
     document.body.append(this.root);
@@ -121,6 +125,7 @@ export class DeveloperPanel {
   }
 
   private render(): void {
+    this.audioPanel.unmount();
     window.clearInterval(this.spriteTimer); this.spriteTimer = undefined;
     const panel = el('div', 'developer-card');
     const tabs = el('nav', 'developer-tabs'); tabs.setAttribute('role', 'tablist');
@@ -131,9 +136,11 @@ export class DeveloperPanel {
     const header = el('header', 'developer-header'); header.append(el('h1', '', 'Modo desenvolvedor'), tabs);
     const page = el('div', 'developer-page');
     ({ endings: () => this.endings(page), sprites: () => this.sprites(page), moves: () => this.moves(page),
-      combos: () => this.combos(page), colors: () => this.colors(page), selection: () => this.selection(page), alternatives: () => this.alternatives(page), wallpapers: () => this.wallpaperGallery(page), images: () => this.images(page) })[this.tab]();
+      combos: () => this.combos(page), colors: () => this.colors(page), selection: () => this.selection(page), alternatives: () => this.alternatives(page), wallpapers: () => this.wallpaperGallery(page), images: () => this.images(page), audio: () => this.audioPanel.mount(page) })[this.tab]();
     const footer = el('footer', 'developer-footer');
-    footer.append(this.saveAll(), button('Exportar ajustes (JSON)', () => this.export()), button('Fechar', () => this.destroy()));
+    if (this.tab === 'audio') footer.append(this.audioPanel.saveButton());
+    else footer.append(this.saveAll(), button('Exportar ajustes (JSON)', () => this.export()));
+    footer.append(button('Fechar', () => this.destroy()));
     panel.append(header, page, this.status, footer);
     // Re-rendering after an edit keeps every scrolled area where it was; a new tab starts at the top.
     const scrolled = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>(SCROLLED)];
@@ -878,6 +885,7 @@ export class DeveloperPanel {
   }
 
   destroy(): void {
+    this.audioPanel.unmount();
     window.clearInterval(this.spriteTimer);
     this.preview?.destroy();
     window.removeEventListener('keydown', this.onKey, true);
@@ -917,9 +925,6 @@ function selectionScreen(id: string, solo: boolean): HTMLElement {
   screen.inert = true;
   return screen;
 }
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node;
-}
 /** A button that asks before acting: the question replaces it, with confirm and cancel. */
 function confirmRow(label: string, confirmLabel: string, question: () => string, action: () => void): HTMLElement {
   const row = el('div', 'developer-row');
@@ -927,9 +932,6 @@ function confirmRow(label: string, confirmLabel: string, question: () => string,
   const ask = () => row.replaceChildren(el('p', 'developer-hint', question()), button(confirmLabel, action), button('Cancelar', idle));
   idle();
   return row;
-}
-function button(text: string, action: () => void): HTMLButtonElement {
-  const node = el('button', '', text); node.type = 'button'; node.onclick = action; return node;
 }
 /** A thumbnail that shows a shimmering skeleton while its image loads, and drops it once the image arrives (or fails). */
 function thumbnail(url: string): HTMLImageElement {
@@ -940,16 +942,10 @@ function thumbnail(url: string): HTMLImageElement {
   image.src = url;
   return image;
 }
-function input(type: string, value: string, placeholder = ''): HTMLInputElement {
-  const node = el('input'); node.type = type; node.value = value; if (placeholder) { node.placeholder = placeholder; node.setAttribute('aria-label', placeholder); } return node;
-}
 function number(value: number | undefined, change: (value: number | undefined) => void): HTMLInputElement {
   const node = input('number', value === undefined ? '' : String(value)); node.min = '0'; node.step = '1';
   node.onchange = () => change(node.value === '' ? undefined : Math.max(0, Math.round(Number(node.value))));
   return node;
-}
-function labelled(text: string, control: HTMLElement): HTMLElement {
-  const label = el('label', 'developer-field'); label.append(el('span', '', text), control); return label;
 }
 function checkbox(text: string, checked = false): HTMLElement { const box = input('checkbox', ''); box.checked = checked; return labelled(text, box); }
 function choice(text: string, options: readonly (readonly [string, string])[], value: string, change: (value: string) => void): HTMLElement {

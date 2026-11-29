@@ -2,6 +2,7 @@
   "name": "close-combat",
   "private": true,
   "version": "0.1.0",
+  "main": "electron/main.js",
   "type": "module",
   "scripts": {
     "predev": "npm run sprites:prepare",
@@ -17,15 +18,45 @@
     "sprites:prepare": "python3 scripts/prepare-sprites.py",
     "sprites:apply-scales": "vite-node scripts/apply-sprite-scales.ts",
     "dev:apply": "vite-node scripts/apply-dev-overrides.ts",
-    "combos:find": "vite-node scripts/find-combo-routes.ts"
-  },
-  "dependencies": {
-    "phaser": "^3.90.0"
+    "combos:find": "vite-node scripts/find-combo-routes.ts",
+    "package:assets": "vite-node scripts/package-assets.ts",
+    "electron": "electron .",
+    "package:app": "npm run build && npm run package:assets && electron-builder"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "phaser": "^3.90.0",
     "typescript": "~5.8.0",
     "vite": "^6.2.0",
     "vitest": "^3.0.8"
+  },
+  "build": {
+    "appId": "com.closecombat.game",
+    "productName": "Close Combat",
+    "directories": {
+      "output": "release/installers"
+    },
+    "files": [
+      "electron/**"
+    ],
+    "extraResources": [
+      {
+        "from": "release/shell",
+        "to": "game"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }
