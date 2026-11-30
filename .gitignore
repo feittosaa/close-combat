@@ -36,3 +36,22 @@ assets/art/characters/*/revisao/
 assets/art/scenes/*/revisao/
 assets/art/effects/revisao/
 __pycache__/
+
+# Mídias: ficam no R2, listadas em `assets.lock.json` (`npm run assets:pull` baixa, `npm run assets:push` envia)
+/src/assets/**/*.png
+/src/assets/**/*.jpg
+/src/assets/**/*.jpeg
+/src/assets/**/*.webp
+/src/assets/**/*.wav
+/src/assets/**/*.mp3
+/src/assets/**/*.ogg
+/src/assets/**/*.mp4
+/assets/**/*.png
+/assets/**/*.jpg
+/assets/**/*.jpeg
+/assets/**/*.webp
+/assets/**/*.wav
+/assets/**/*.mp3
+/assets/**/*.ogg
+/assets/**/*.mp4
+*.part

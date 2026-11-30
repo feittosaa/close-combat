@@ -64,8 +64,7 @@ export class AttackResolver {
       if (!attack || !move || (attack.hasHit && !move.multiHit) || (!projectile && (attacker.mode !== 'active' || move.projectile))) return [];
       if (move.multiHit && (volleyStep === undefined || volleyStep >= move.multiHit.hits)) return [];
       if (target.knockdownBy?.moveId === 'ultimate-grab') return [];
-      const groundCapture = Boolean(move.commandGrab?.groundOnly && target.mode === 'knockdown' && target.grounded);
-      if (move.commandGrab?.groundOnly && !groundCapture) return [];
+      const groundCapture = Boolean(move.commandGrab?.canGrabKnockdown && target.mode === 'knockdown' && target.grounded);
       // Which grabs reach an airborne target is authored (`airTarget`); the air grab needs one in the air.
       if (move.commandGrab && (move.commandGrab.airTarget === 'only' ? target.grounded : !target.grounded && move.commandGrab.airTarget !== 'also')) return [];
       const airCapture = Boolean(move.commandGrab && !target.grounded);
@@ -87,7 +86,9 @@ export class AttackResolver {
       if (!contacted) return [];
       const targetBody = createHurtbox(target);
       const guard = inputs[1 - index]?.direction;
-      const blocked = !isGrab && ['blocking', 'blockstun'].includes(target.mode) &&
+      const canGuard = ['moving', 'neutral', 'crouching', 'airborne', 'blocking', 'blockstun'].includes(target.mode) ||
+        (target.mode === 'dashing' && target.grounded);
+      const blocked = !isGrab && !target.attack && canGuard &&
         (hitLevel === 'low' ? target.grounded && guard === 'DB' :
           move.overhead ? guard === 'B' : guard === 'B' || guard === 'DB');
       const owner = characters[index];

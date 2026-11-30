@@ -905,7 +905,7 @@ it.each([bob, texas])('$name mostra captura, reação aérea e queda na sequênc
 });
 
 
-it.each([0,1])('agarrão baixo não acerta adversário em pé ou agachado, jogador %i', player => {
+it.each([0,1])('agarrão baixo acerta adversário em pé ou agachado, jogador %i', player => {
   for (const direction of ['N','D'] as const) {
     const defs = player === 0 ? [sm0g, bob] as const : [bob, sm0g] as const;
     const sim = new Simulation(createGameConfig(1024,576), defs, {training:true, initialDistance:65});
@@ -914,7 +914,7 @@ it.each([0,1])('agarrão baixo não acerta adversário em pé ou agachado, jogad
     for (const d of ['D','DB','B'] as const) step({direction:d,buttons:new Set(d === 'B' ? ['3'] : [])});
     let hit = false;
     for (let i=0;i<80;i++) { step({direction:'N',buttons:new Set()}); hit ||= sim.snapshot().hitEvents.some(event => event.moveId === 'grab-low'); }
-    expect(hit).toBe(false);
+    expect(hit).toBe(true);
   }
 });
 

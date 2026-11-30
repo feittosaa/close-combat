@@ -48,8 +48,11 @@ Usar Node.js 22 e npm.
 
 ```sh
 npm ci
+npm run assets:pull
 npm run dev
 ```
+
+Imagens, áudios e vídeos do jogo ficam fora do Git, num bucket R2. O arquivo `assets.lock.json` registra o hash de cada mídia, e `npm run assets:pull` baixa o que falta ou mudou. Rode-o de novo depois de um `git pull` que altere o lock. Quem altera mídias envia com `npm run assets:push`, que exige o `rclone` configurado com acesso ao bucket, e commita o lock atualizado.
 
 ## Validar
 

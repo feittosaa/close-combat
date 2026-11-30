@@ -14,7 +14,7 @@ const DIST = 'dist', OUT = 'release';
 const REMOTE_MIN_BYTES = 256 * 1024;
 const PACK_BYTES = 256 * 1024 * 1024;
 const pointerUrl = process.env.POINTER_URL ?? 'https://feittosaa.github.io/close-combat-assets/base.json';
-const baseUrl = (process.env.ASSET_BASE_URL ?? 'https://github.com/feittosaa/close-combat/releases/download/demo').replace(/\/$/, '');
+const baseUrl = (process.env.ASSET_BASE_URL ?? 'https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/packs').replace(/\/$/, '');
 
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
   .flatMap(entry => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);

@@ -106,7 +106,7 @@ export class ArcadeController {
     this.specials = usable.filter(move => move.category === 'special' && !move.airborne);
     this.throwMoves = usable.filter(move => move.category === 'throw' && !move.airborne);
     this.airMoves = usable.filter(move => move.airborne && move.category !== 'special');
-    this.invulnerable = this.specials.filter(move => move.projectileInvulnerable);
+    this.invulnerable = this.specials.filter(move => move.projectileInvulnerable || move.invulnerability?.kind === 'projectile');
     this.ultimate = usable.find(move => move.id === fighter.defaultUltimateId) ?? usable.find(move => move.category === 'ultimate');
     this.reset();
   }

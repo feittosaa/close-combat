@@ -3,10 +3,14 @@
  * Só combina golpes e receitas já existentes; não cria receitas, regras nem dados de combate.
  * Também audita as regras (sem combo infinito, nada depois da ultimate) e lista violações sem corrigi-las.
  * Uso: npm run combos:find  (grava src/training/comboRoutes.json); `-- --only bob` refaz só esse personagem e preserva os demais;
+ * COMBO_WORKERS ajusta o número de processos (padrão: até oito).
  * com personagem e comandos, testa uma rota (ver testRoute).
  * Quem tem golpe que quica o adversário na parede também ganha um combo de quique, procurado com o adversário
  * perto da parede (`wall` em comboRoutes.json) e tocado assim no tutorial.
  */
+import { fork, type ChildProcess } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Simulation } from '../src/engine/simulation/Simulation';
 import { characters, type CharacterDefinition } from '../src/engine/data/characters';
@@ -95,8 +99,12 @@ class RouteSearch {
     const parsed = parseCommand(command), first = node.steps.length === 0;
     const idle = wait - parsed.motion.length - 1 - node.fed;
     if (idle < 0 || wait < minimumWait(command, first)) return undefined;
-    const sim = cloneSimulation(node.sim, this.shared), state = internals(sim);
+    const sim = cloneSimulation(node.sim, this.shared);
     for (let frame = 0; frame < idle; frame++) sim.stepFrame([{ direction: node.hold, buttons: new Set() }, N]);
+    return this.press(node, command, wait, parsed, sim);
+  }
+  private press(node: SearchNode, command: string, wait: number, parsed: ReturnType<typeof parseCommand>, sim: Simulation): SearchNode | undefined {
+    const state = internals(sim);
     for (const direction of parsed.motion) sim.stepFrame([{ direction, buttons: new Set() }, N]);
     const before = state.characters[0].attack;
     sim.stepFrame([{ direction: parsed.direction, buttons: new Set(parsed.buttons) }, N]);
@@ -133,10 +141,16 @@ class RouteSearch {
     return playerCombos(sim).reduce((total, combo) => total + combo.damage, 0);
   }
   earliest(node: SearchNode, command: string): SearchNode | undefined {
-    const from = Math.max(minimumWait(command, node.steps.length === 0), node.fed + parseCommand(command).motion.length + 1);
+    const parsed = parseCommand(command);
+    const ready = node.fed + parsed.motion.length + 1;
+    const from = Math.max(minimumWait(command, node.steps.length === 0), ready);
+    const waiting = cloneSimulation(node.sim, this.shared);
+    const inputs: FrameInput[] = [{direction: node.hold, buttons: new Set()}, N];
+    for (let wait = ready; wait < from; wait++) waiting.stepFrame(inputs);
     for (let wait = from; wait <= from + WAIT_RANGE; wait++) {
-      const next = this.attempt(node, command, wait);
+      const next = this.press(node, command, wait, parsed, cloneSimulation(waiting, this.shared));
       if (next) return next;
+      waiting.stepFrame(inputs);
     }
     return undefined;
   }
@@ -172,11 +186,22 @@ function overused(fighter: CharacterDefinition, moveIds: readonly string[]): boo
   return moveIds.some(id => moveIds.filter(other => other === id).length > limit(id));
 }
 
-/**
- * Beam search over every ground command, keeping the most damaging partial combos at each length.
- * An ultimate is tried as the finisher of every route; it never fills the beam, which would leave no room for longer routes.
- */
-function exploreRoutes(search: RouteSearch): SearchNode[] {
+type Candidate = Omit<SearchNode, 'sim'>;
+
+function replay(search: RouteSearch, steps: readonly RouteStep[]): SearchNode {
+  let node = search.start;
+  for (const step of steps) {
+    const next = search.attempt(node, step.command, step.wait);
+    if (!next) throw new Error(`Falha ao reproduzir ${step.command}`);
+    node = next;
+  }
+  return node;
+}
+
+interface Batch { fighterId: string; wall: boolean; routes: RouteStep[][] }
+function expand({fighterId, wall, routes}: Batch): Candidate[] {
+  const fighter = characters.find(entry => entry.id === fighterId)!;
+  const search = new RouteSearch(fighter, wall);
   const moves = search.fighter.moves.filter(move => !move.comboOnly && !move.airborne && !move.shortcutOnly);
   const vocabulary = moves.filter(move => move.category !== 'ultimate').map(moveCommand);
   // Near the wall the search looks for bounce combos, which an ultimate does not belong to.
@@ -189,21 +214,55 @@ function exploreRoutes(search: RouteSearch): SearchNode[] {
   const blocks = [...vocabulary.map(command => [command]), ...air,
     ...(search.fighter.combos ?? []).filter(recipe => recipe.moveIds.length > 1 && !recipe.moveIds.some(id => byId(id).airborne))
       .map(recipe => recipe.moveIds.map(id => moveCommand(byId(id))))];
-  const found: SearchNode[] = [];
-  let level = [search.start];
+  const children: Candidate[] = [];
+  function keep({sim, ...candidate}: SearchNode) { children.push(candidate); }
+  for (const steps of routes) {
+    const node = replay(search, steps);
+    for (const command of finishers) { const finished = search.earliest(node, command); if (finished && finished.ultimates === 1) keep(finished); }
+    for (const block of blocks) {
+      let child: SearchNode | undefined = node;
+      for (const command of block) child = child && search.earliest(child, command);
+      if (!child || child.steps.length > MAX_STEPS || child.ultimates > 1 || overused(search.fighter, child.moveIds)) continue;
+      keep(child);
+    }
+  }
+  return children;
+}
+
+function runBatch(worker: ChildProcess, batch: Batch): Promise<Candidate[]> {
+  return new Promise((resolve, reject) => {
+    function cleanup() {
+      worker.off('message', done);
+      worker.off('exit', exited);
+      worker.off('error', failed);
+    }
+    function done(result: Candidate[]) { cleanup(); resolve(result); }
+    function failed(error: Error) { cleanup(); reject(error); }
+    function exited(code: number | null) { failed(new Error(`Busca interrompida (${code})`)); }
+    worker.once('message', done).once('exit', exited).once('error', failed);
+    worker.send(batch, error => { if (error) failed(error); });
+  });
+}
+
+/**
+ * Beam search over every ground command, keeping the most damaging partial combos at each length.
+ * An ultimate is tried as the finisher of every route; it never fills the beam, which would leave no room for longer routes.
+ */
+async function exploreRoutes(search: RouteSearch, workers: ChildProcess[]): Promise<Candidate[]> {
+  const found: Candidate[] = [];
+  let level: Candidate[] = [search.start];
   for (let depth = 1; depth <= MAX_STEPS && level.length; depth++) {
-    const next = new Map<string, SearchNode>();
-    for (const node of level) {
-      for (const command of finishers) { const finished = search.earliest(node, command); if (finished && finished.ultimates === 1) found.push(finished); }
-      for (const block of blocks) {
-        let child: SearchNode | undefined = node;
-        for (const command of block) child = child && search.earliest(child, command);
-        if (!child || child.steps.length > MAX_STEPS || child.ultimates > 1 || overused(search.fighter, child.moveIds)) continue;
-        // A buffered motion can turn a special into the ultimate; such a route ends there too.
-        if (child.ultimates) { found.push(child); continue; }
-        const key = child.moveIds.join('>');
-        if (!next.has(key) || next.get(key)!.damage < child.damage) next.set(key, child);
-      }
+    const next = new Map<string, Candidate>();
+    const batchSize = Math.ceil(level.length / workers.length);
+    const jobs = [];
+    for (let i = 0; i < level.length; i += batchSize) {
+      jobs.push(runBatch(workers[jobs.length], { fighterId: search.fighter.id, wall: search.wall,
+        routes: level.slice(i, i + batchSize).map(node => node.steps) }));
+    }
+    for (const batch of await Promise.all(jobs)) for (const child of batch) {
+      if (child.ultimates) { found.push(child); continue; }
+      const key = child.moveIds.join('>');
+      if (!next.has(key) || next.get(key)!.damage < child.damage) next.set(key, child);
     }
     level = [...next.values()].sort((a, b) => b.damage - a.damage).slice(0, BEAM);
     found.push(...level);
@@ -218,7 +277,7 @@ const WALL_CANDIDATES = 8;
  * The combo that bounces the opponent off the wall and keeps hitting him: the strongest route found from the start near
  * the wall in which a hit lands after the bounce, replayed in full before it is kept.
  */
-function wallRoute(search: RouteSearch, nodes: readonly SearchNode[]): AdvancedRoute | undefined {
+function wallRoute(search: RouteSearch, nodes: readonly Candidate[]): AdvancedRoute | undefined {
   const bounced = nodes.filter(node => node.bounceHits !== undefined && node.hits > node.bounceHits && !node.ultimates);
   const checked = [...bounced].sort((a, b) => b.damage - a.damage).slice(0, WALL_CANDIDATES)
     .flatMap(node => { const result = search.verify(node.steps); return result ? [{ node, result }] : []; });
@@ -255,8 +314,8 @@ const spread = <T>(items: readonly T[], count: number): T[] => items.length <= c
  * Tutorial selection, from easy and light to hard and heavy: routes without an ultimate first,
  * then the ultimate finishers that are both harder and stronger than the last of them (or the strongest one).
  */
-function advancedRoutes(search: RouteSearch, nodes: readonly SearchNode[], suggested: readonly SearchNode[]): AdvancedRoute[] {
-  const byLength = new Map<number, SearchNode[]>();
+function advancedRoutes(search: RouteSearch, nodes: readonly Candidate[], suggested: readonly Candidate[]): AdvancedRoute[] {
+  const byLength = new Map<number, Candidate[]>();
   for (const node of nodes) if (node.steps.length >= MIN_ADVANCED_STEPS) byLength.set(node.steps.length, [...byLength.get(node.steps.length) ?? [], node]);
   const pool = [...byLength.values()].flatMap(group => {
     const best = (ultimate: boolean) => group.filter(node => (node.ultimates > 0) === ultimate).sort((a, b) => b.damage - a.damage).slice(0, CANDIDATES_PER_LENGTH);
@@ -285,14 +344,15 @@ const LOOP_PROOF = 4;
  * Checks the rules every route must keep, without changing them: no endless combo, and nothing after an ultimate
  * (the opponent must be able to recover). Violations are reported for the user to judge.
  */
-function auditRules(search: RouteSearch, nodes: readonly SearchNode[]): string[] {
+function auditRules(search: RouteSearch, nodes: readonly Candidate[]): string[] {
   const fighter = search.fighter, warnings: string[] = [];
   const vocabulary = fighter.moves.filter(move => !move.comboOnly && !move.airborne && !move.shortcutOnly).map(moveCommand);
-  const label = (node: SearchNode) => routeNotation(fighter, node.moveIds);
+  const label = (node: Candidate) => routeNotation(fighter, node.moveIds);
   const afterUltimate = new Set<string>();
   for (const node of nodes.filter(entry => entry.ultimates).sort((a, b) => a.steps.length - b.steps.length).slice(0, 12)) {
+    const state = replay(search, node.steps);
     for (const command of vocabulary) {
-      const after = search.earliest(node, command);
+      const after = search.earliest(state, command);
       const move = after && after.moveIds[after.moveIds.length - 1];
       if (!after || !move || afterUltimate.has(move)) continue;
       afterUltimate.add(move);
@@ -310,7 +370,7 @@ function auditRules(search: RouteSearch, nodes: readonly SearchNode[]): string[]
       if (tested.has(key)) continue;
       tested.add(key);
       const commands = node.steps.slice(node.steps.length - size).map(step => step.command);
-      let extended: SearchNode | undefined = node;
+      let extended: SearchNode | undefined = replay(search, node.steps);
       for (let round = 0; round < LOOP_PROOF && extended; round++) for (const command of commands) extended = extended && search.earliest(extended, command);
       if (extended) warnings.push(`laço infinito: ${routeNotation(fighter, pattern)} se repete ${LOOP_PROOF + 2}+ vezes (${label(extended)} · ${extended.hits} hits)`);
     }
@@ -334,37 +394,47 @@ function testRoute(fighterId: string, commands: readonly string[]): void {
 }
 
 const args = process.argv.slice(2);
-if (args.length && args[0] !== '--only') testRoute(args[0], args.slice(1));
+if (args[0] === '--worker' && process.send) {
+  process.once('disconnect', () => process.exit());
+  process.on('message', (batch: Batch) => process.send!(expand(batch)));
+} else if (args.length && args[0] !== '--only') testRoute(args[0], args.slice(1));
 else {
   // `--only bob,texas` searches just those fighters and keeps the routes already saved for the others.
   const only = args[0] === '--only' ? new Set(args.slice(1).join(',').split(',').filter(Boolean)) : undefined;
   const unknown = [...only ?? []].filter(id => !characters.some(fighter => fighter.id === id));
   if (unknown.length) throw new Error(`Personagem desconhecido: ${unknown.join(', ')}`);
   const output: Record<string, FighterRoutes> = only && existsSync(OUTPUT) ? JSON.parse(readFileSync(OUTPUT, 'utf8')) : {};
-  for (const fighter of characters.filter(entry => !only || only.has(entry.id))) {
-    console.log(`${fighter.name} (${fighter.id})`);
-    const search = new RouteSearch(fighter);
-    const lessons = lessonRoutes(search);
-    const explored = exploreRoutes(search);
-    const suggested = (SUGGESTED[fighter.id] ?? []).flatMap(commands => {
-      let node: SearchNode | undefined = search.start;
-      for (const command of commands) node = node && search.earliest(node, command);
-      if (!node) console.warn(`  exemplo sem combo completo: ${commands.join(',')}`);
-      return node ? [node] : [];
-    });
-    const advanced = advancedRoutes(search, explored, suggested);
-    advanced.forEach(route => console.log(`  ${route.notation} · ${route.hits} hits · ${route.damage} · dificuldade ${route.difficulty}`));
-    const warnings = auditRules(search, explored);
-    console.log(warnings.length ? `  ALERTAS DE REGRA (${fighter.name}):` : `  Regras ok (${fighter.name}): sem laço infinito nem golpe após a ultimate.`);
-    warnings.forEach(warning => console.log(`   - ${warning}`));
-    // Fighters with a move that bounces the opponent off the wall also get a combo played from near the wall.
-    let wall: AdvancedRoute | undefined;
-    if (fighter.moves.some(move => move.wallBounce)) {
-      const wallSearch = new RouteSearch(fighter, true);
-      wall = wallRoute(wallSearch, exploreRoutes(wallSearch));
-      console.log(wall ? `  quique na parede: ${wall.notation} · ${wall.hits} hits · ${wall.damage} · dificuldade ${wall.difficulty}` : '  quique na parede: nenhum combo encontrado');
+  const workerCount = Number(process.env.COMBO_WORKERS ?? Math.min(8, availableParallelism()));
+  if (!Number.isSafeInteger(workerCount) || workerCount < 1) throw new Error('COMBO_WORKERS deve ser inteiro positivo');
+  const workers = Array.from({length: workerCount}, () => fork(process.argv[1], [fileURLToPath(import.meta.url), '--worker']));
+  try {
+    for (const fighter of characters.filter(entry => !only || only.has(entry.id))) {
+      console.log(`${fighter.name} (${fighter.id})`);
+      const search = new RouteSearch(fighter);
+      const lessons = lessonRoutes(search);
+      const explored = await exploreRoutes(search, workers);
+      const suggested = (SUGGESTED[fighter.id] ?? []).flatMap(commands => {
+        let node: SearchNode | undefined = search.start;
+        for (const command of commands) node = node && search.earliest(node, command);
+        if (!node) console.warn(`  exemplo sem combo completo: ${commands.join(',')}`);
+        return node ? [node] : [];
+      });
+      const advanced = advancedRoutes(search, explored, suggested);
+      advanced.forEach(route => console.log(`  ${route.notation} · ${route.hits} hits · ${route.damage} · dificuldade ${route.difficulty}`));
+      const warnings = auditRules(search, explored);
+      console.log(warnings.length ? `  ALERTAS DE REGRA (${fighter.name}):` : `  Regras ok (${fighter.name}): sem laço infinito nem golpe após a ultimate.`);
+      warnings.forEach(warning => console.log(`   - ${warning}`));
+      // Fighters with a move that bounces the opponent off the wall also get a combo played from near the wall.
+      let wall: AdvancedRoute | undefined;
+      if (fighter.moves.some(move => move.wallBounce)) {
+        const wallSearch = new RouteSearch(fighter, true);
+        wall = wallRoute(wallSearch, await exploreRoutes(wallSearch, workers));
+        console.log(wall ? `  quique na parede: ${wall.notation} · ${wall.hits} hits · ${wall.damage} · dificuldade ${wall.difficulty}` : '  quique na parede: nenhum combo encontrado');
+      }
+      output[fighter.id] = { lessons, advanced, ...(wall ? { wall } : {}) };
     }
-    output[fighter.id] = { lessons, advanced, ...(wall ? { wall } : {}) };
+  } finally {
+    workers.forEach(worker => worker.kill());
   }
   writeFileSync(OUTPUT, `${JSON.stringify(output, null, 1)}\n`);
   console.log(`Gravado ${OUTPUT.pathname}`);

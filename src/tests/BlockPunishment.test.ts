@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defaultCharacter } from '../engine/data/characters';
 import { Simulation } from '../engine/simulation/Simulation';
 import { createGameConfig } from '../engine/data/gameConfig';
 import type { AttackButton, FrameInput } from '../input/types';
@@ -51,7 +52,7 @@ describe('blocked attack recovery', () => {
   it.each([0, 1])('allows a delayed manual punish against player %i holding either guard direction', attacker => {
     for (const attackButton of ['1', '2', '3', '4'] as const) {
       for (const guard of ['B', 'DB'] as const) {
-        const sim = new Simulation(config, undefined, { training: true, initialDistance: 96 });
+        const sim = new Simulation(config, undefined, { training: true, initialDistance: 64 });
         const defender = 1 - attacker;
         const advance = (attack: FrameInput, defense: FrameInput) => {
           const inputs = [neutral, neutral]; inputs[attacker] = attack; inputs[defender] = defense;
@@ -75,14 +76,16 @@ describe('blocked attack recovery', () => {
   });
 
   it.each([0, 1])('punishes a blocked heavy punch near its reduced reach, player %i', attacker => {
-    const sim = new Simulation(config, undefined, { training: true, initialDistance: 100 });
+    const heavy = defaultCharacter.moves.find(move => move.id === 'heavy-punch')!;
+    const distance = 100 - defaultCharacter.movement.backwardWalkSpeed!;
+    const sim = new Simulation(config, undefined, { training: true, initialDistance: distance });
     const defender = 1 - attacker;
     const advance = (attack: FrameInput, defense: FrameInput) => {
       const inputs = [neutral, neutral]; inputs[attacker] = attack; inputs[defender] = defense;
       sim.stepFrame(inputs);
     };
-    advance(input('N', '2'), input('B'));
-    for (let i = 0; i < 40 && !sim.snapshot().hitEvents.length; i++) advance(input('B'), input('B'));
+    advance(input('N', '2'), neutral);
+    for (let i = 0; i < 40 && !sim.snapshot().hitEvents.length; i++) advance(input('B'), i >= heavy.startup - 1 ? input('B') : neutral);
     expect(sim.snapshot().hitEvents[0]).toMatchObject({ outcome: 'block', moveId: 'heavy-punch' });
     for (let i = 0; i < 60 && (sim.snapshot().hitstopFramesRemaining || sim.snapshot().characters[defender].mode === 'blockstun'); i++) advance(input('B'), input('B'));
     const before = sim.snapshot();

@@ -390,7 +390,6 @@ export class Simulation {
     const previousAnimationStates:CharacterAnimationState[]=this.characters.map(c=>({mode:c.mode,stateStartedFrame:c.stateStartedFrame,idleStartedFrame:c.idleStartedFrame,grounded:c.grounded,crouching:c.crouching,movementDirection:c.movementDirection,facing:c.facing,verticalVelocity:c.verticalVelocity}));
     const previousTransitions=this.characters.map(c=>c.animationTransition?{startedFrame:c.animationTransition.startedFrame,from:c.animationTransition.from}:undefined);
     const previousX = this.characters.map(character => character.x);
-    const attackingAtInput = this.characters.map(character => Boolean(character.attack));
     const lockedAtInput = this.characters.map(character => locked(character));
     this.characters.forEach((character, index) => {
       const direction = (inputs[index] ?? neutral()).direction;
@@ -464,7 +463,6 @@ export class Simulation {
     this.clearFinishedHitSequences();
     this.characters.forEach((character, index) => {
       const input = inputs[index] ?? neutral();
-      const opponent = this.characters[1 - index];
       const wasLocked = lockedAtInput[index];
       character.movementDirection = undefined;
       const requested = commands[index];
@@ -512,16 +510,7 @@ export class Simulation {
         }
       } else if (!wasLocked) {
         character.crouching = character.grounded && input.direction.startsWith('D');
-        const threatening = Boolean(attackingAtInput[1 - index] || opponent.attack || commands[1 - index] || this.projectiles.some(p => p.ownerId === opponent.characterId));
-        const airDashTap = !character.grounded && this.definitions[index].movement.airDash && (!character.airDashUsed || this.dashFrames[index] > 0) &&
-          (input.dash || this.dashFrames[index] > 0 || (axis(input) !== 0 && axis(input) !== this.previousAxis[index] &&
-            this.tapAxis[index] === axis(input) && this.frame - this.tapFrame[index] <= this.config.movement.doubleTapWindowFrames));
-        const guard = threatening && !airDashTap && (input.direction === 'B' || input.direction === 'DB');
-        if (guard) {
-          if(!character.grounded)this.moveCharacter(character,input,index);
-          character.mode = 'blocking'; this.dashFrames[index] = 0;
-        }
-        else this.moveCharacter(character, input, index);
+        this.moveCharacter(character, input, index);
       } else this.dashFrames[index] = 0;
       const tauntPressed = Boolean(input.taunt) && !this.tauntHeld[index];
       this.tauntHeld[index] = Boolean(input.taunt);
@@ -673,6 +662,7 @@ export class Simulation {
     }
     for (const event of this.lastHitEvents) {
       const index = this.characters.findIndex(character => character.characterId === event.targetId);
+      if (event.outcome === 'block') this.dashFrames[index] = 0;
       if (event.outcome === 'block' && !lockedAtInput[index] && this.frame - this.guardStarted[index] < PERFECT_BLOCK_WINDOW) {
         event.perfectBlock = true;
         this.characters[index].perfectBlockStartedFrame = this.frame;
@@ -766,7 +756,7 @@ export class Simulation {
       const attackerIndex = this.characters.indexOf(attacker), targetIndex = this.characters.indexOf(target);
       const sourceMove = this.move(attackerIndex,event.moveId)!;
       const heldMotion = event.outcome === 'hit' && !event.armored && sourceMove.commandGrab ? structuredClone(captureMotion(target)) : undefined;
-      if (heldMotion && sourceMove.commandGrab?.groundOnly && beforeContacts[targetIndex].mode === 'knockdown') {
+      if (heldMotion && sourceMove.commandGrab?.canGrabKnockdown && beforeContacts[targetIndex].mode === 'knockdown') {
         heldMotion.mode = 'knockdown';
         heldMotion.knockdown = beforeContacts[targetIndex].knockdown;
       }

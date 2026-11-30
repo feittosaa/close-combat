@@ -156,7 +156,7 @@ it('lets the defender attack and the attacker guard on their shared recovery tic
   wait(sim,CONTACT_HITSTOP_FRAMES+event.attackerRecoveryFrames-1);
   expect(sim.snapshot().characters[1].remainingStateFrames).toBe(1);
   step(sim,0,input([],'B'),input(['1']));
-  expect(sim.snapshot().characters[0].mode).toBe('blocking');
+  expect(sim.snapshot().characters[0].mode).toBe('moving');
   expect(sim.snapshot().characters[1].attack?.moveId).toBe('light-punch');
   for(let tick=0;tick<8;tick++)step(sim,0,input([],'B'));
   expect(sim.snapshot().hitEvents).toEqual([expect.objectContaining({attackerId:'player-2',outcome:'block',damage:0})]);

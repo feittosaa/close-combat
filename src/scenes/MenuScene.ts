@@ -24,7 +24,10 @@ import { wallpapers } from '../ui/wallpapers';
 /** The developer entry, below the settings, exists only on the development server (see `src/dev`). */
 const DEVELOPER_ENTRY = import.meta.env.MODE === 'development'
   ? { title: 'DESENVOLVEDOR', tag: 'FERRAMENTAS INTERNAS', hint: 'Finais, sprites, tempos de golpes, combos, cores e imagens.' } : undefined;
-const MODES = ['arcade', 'versus', 'training', 'tutorial', 'settings', ...(DEVELOPER_ENTRY ? ['developer'] as const : [])] as const;
+declare global { interface Window { closeCombat?: { quit(): void } } }
+/** Quitting is offered only in the installed game: a browser page cannot close its own tab. */
+const QUIT = typeof window !== 'undefined' && window.closeCombat !== undefined;
+const MODES = ['arcade', 'versus', 'training', 'tutorial', 'settings', ...(DEVELOPER_ENTRY ? ['developer'] as const : []), ...(QUIT ? ['quit'] as const : [])] as const;
 const modeEntry = (id: typeof MODES[number]) => id === 'developer' ? DEVELOPER_ENTRY!
   : { title: t(`mode.${id}.title`), tag: t(`mode.${id}.tag`), hint: t(`mode.${id}.hint`) };
 const difficultyEntry = (id: ArcadeDifficulty) => ({ title: t(`difficulty.${id}.title`), tag: t(`difficulty.${id}.tag`), hint: t(`difficulty.${id}.hint`) });
@@ -84,7 +87,7 @@ export class MenuScene extends Phaser.Scene {
       }
       else if (key === 'Enter') this.page === 'difficulty' ? this.chooseDifficulty(this.difficultyIndex) : this.chooseMode(this.modeIndex);
       else if (key === 'Escape' && this.page === 'difficulty') this.back();
-      else if (this.page === 'home') { const i = ['a', 'v', 't', 'b', 'o', 'c'].indexOf(key.toLowerCase()); if (i >= 0) this.chooseMode(i); }
+      else if (this.page === 'home') { const i = ['a', 'v', 't', 'b', 'o', 'c'].indexOf(key.toLowerCase()); if (i >= 0 && MODES[i] !== 'quit') this.chooseMode(i); }
     } else if (key === 'Escape') this.back();
     else if (this.page === 'fighter') {
       const versus = this.mode === 'versus';
@@ -343,6 +346,7 @@ export class MenuScene extends Phaser.Scene {
     this.selection.reopen();
     this.modeIndex = index; const id = MODES[index];
     if (id === 'settings') { new ControlSettings(() => this.render()); return; }
+    if (id === 'quit') { window.closeCombat?.quit(); return; }
     if (id === 'developer') { this.openDeveloper(); return; } else { this.mode = id; if (id === 'arcade') this.arcadeRun = createArcadeRun(); this.page = id === 'arcade' ? 'difficulty' : 'fighter'; if (id === 'tutorial') this.fighterIndex = 0; } this.render();
   }
   private openDeveloper(): void {

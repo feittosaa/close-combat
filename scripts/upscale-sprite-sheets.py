@@ -4,7 +4,8 @@ Uso: python3 scripts/upscale-sprite-sheets.py [personagem ...]   (sem argumentos
 
 Cada folha da qualidade alta (`characters/<id>/high/*.png`) é ampliada 2× pelo modelo `digital-art-4x` do Upscayl e reduzida
 de volta ao tamanho original com Lanczos (em alfa pré-multiplicado, para não criar halos), o que limpa o ruído de compressão e
-refaz os contornos. A folha da qualidade normal sai da alta, reduzida pela metade. As dimensões, os atlas (`.atlas.json`)
+refaz os contornos. A folha da qualidade normal sai da alta quadro a quadro, pelos dois atlas: cada quadro é reduzido ao tamanho
+do quadro normal e posto no lugar dele, porque as duas folhas podem ter grades diferentes. As dimensões, os atlas (`.atlas.json`)
 e as escalas validadas continuam valendo; o `prepare-sprites.py` mede e empacota de novo as folhas alteradas.
 Roda uma vez por folha, em lotes de poucas folhas: o registro `upscaled` de `prepared.json` guarda o que já passou, e uma
 nova execução continua de onde parou. O Upscayl precisa estar instalado
@@ -35,6 +36,22 @@ def premultiplied_resize(image: Image.Image, size: tuple[int, int]) -> Image.Ima
     return image.convert('RGBa').resize(size, Image.Resampling.LANCZOS).convert('RGBA')
 
 
+def frames(atlas: Path) -> dict[str, dict]:
+    return {key: entry['frame'] for key, entry in json.loads(atlas.read_text())['frames'].items()}
+
+
+def derive_low(high: Path) -> None:
+    """Rewrites the normal-quality sheet from the high one, frame by frame, keeping the normal sheet's size and atlas."""
+    low = high.parent.parent / high.name
+    sheet, sources, targets = Image.open(high), frames(high.with_suffix('.atlas.json')), frames(low.with_suffix('.atlas.json'))
+    result = Image.new('RGBA', Image.open(low).size, (0, 0, 0, 0))
+    for key, target in targets.items():
+        source = sources[key]
+        drawing = sheet.crop((source['x'], source['y'], source['x'] + source['w'], source['y'] + source['h']))
+        result.paste(premultiplied_resize(drawing, (target['w'], target['h'])), (target['x'], target['y']))
+    result.save(low, optimize=True)
+
+
 BATCH = 8
 
 
@@ -50,8 +67,7 @@ def enlarge(batch: list[Path]) -> None:
     for name, path in names.items():
         sharp = premultiplied_resize(Image.open(result / name), Image.open(path).size)
         sharp.save(path, optimize=True)
-        low = path.parent.parent / path.name
-        premultiplied_resize(sharp, Image.open(low).size).save(low, optimize=True)
+        derive_low(path)
 
 
 def main() -> None:

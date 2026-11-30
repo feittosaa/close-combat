@@ -12,7 +12,9 @@ const moves = ['flying-kick-light', 'flying-kick-heavy', 'flying-kick-followup',
 it.each([0, 1])('protege os especiais contra projéteis do início ao fim, lado %i', player => {
   for (const id of moves) {
     const move = bob.moves.find(candidate => candidate.id === id)!;
-    for (const elapsed of [0, move.startup, move.startup + move.activeFrames, move.startup + move.activeFrames + move.recovery - 1]) {
+    const landing = move.invulnerability?.until; // as voadoras voltam a ser atingíveis por projéteis ao pousar
+    const last = move.startup + move.activeFrames + move.recovery - 1;
+    for (const elapsed of [0, move.startup, move.startup + move.activeFrames, landing ? landing - 1 : last]) {
       const characters = [...new Simulation(createGameConfig(1024, 576), [bob, bob]).snapshot().characters];
       const target = characters[player], owner = characters[1 - player];
       target.attack = { moveId: id, buttons: move.input.buttons, elapsedFrames: elapsed, hasHit: false };
@@ -24,6 +26,16 @@ it.each([0, 1])('protege os especiais contra projéteis do início ao fim, lado 
       expect(resolver.resolve(characters, neutral, [projectile]), `${id} controle`).toHaveLength(1);
     }
   }
+});
+
+it.each(['flying-kick-light', 'flying-kick-heavy'])('%s: após pousar, projéteis voltam a acertar o Bob', id => {
+  const move = bob.moves.find(candidate => candidate.id === id)!;
+  const characters = [...new Simulation(createGameConfig(1024, 576), [bob, bob]).snapshot().characters];
+  const [target, owner] = characters;
+  target.attack = { moveId: id, buttons: move.input.buttons, elapsedFrames: move.invulnerability!.until, hasHit: false };
+  target.mode = 'recovery';
+  const projectile: ProjectileState = { id: 1, ownerId: owner.characterId, fighterId: 'bob', x: target.x - 10, y: target.y, facing: 'right', velocity: 0, remainingFrames: 10, visual: 'tomato', attack: { moveId: 'tomato-light', buttons: ['1'], elapsedFrames: 1, hasHit: false } };
+  expect(resolver.resolve(characters, neutral, [projectile])).toHaveLength(1);
 });
 
 it('as voadoras e o chute invencível recebem golpes físicos e são interrompidos', () => {

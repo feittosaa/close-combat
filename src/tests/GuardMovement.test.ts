@@ -30,17 +30,19 @@ describe('guard and grounded movement', () => {
     expect(after[1].x).toBe(before[1].x + defaultCharacter.movement.backwardWalkSpeed!);
   });
 
-  it.each([0, 1])('guards a distant new attack immediately for defender %i and stays still on a whiff', (defenderIndex) => {
+  it.each([0, 1])('keeps retreating throughout a distant attack for defender %i', (defenderIndex) => {
     const attackerIndex = 1 - defenderIndex;
     const sim = new Simulation(config, defenderIndex === 0 ? [defaultCharacter, attacker] : [attacker, defaultCharacter]);
     const before = sim.snapshot().characters[defenderIndex].x;
     const inputs = [back, back]; inputs[attackerIndex] = strike;
     step(sim, inputs);
-    expect(sim.snapshot().characters[defenderIndex]).toMatchObject({ mode: 'blocking', x: before });
+    expect(sim.snapshot().characters[defenderIndex].mode).toBe('moving');
     const held = [back, back]; held[attackerIndex] = neutral;
     for (let t = 0; t < 30 && sim.snapshot().characters[attackerIndex].attack; t += 1) {
+      const previousX = sim.snapshot().characters[defenderIndex].x;
       step(sim, held);
-      expect(sim.snapshot().characters[defenderIndex].x).toBe(before);
+      expect(Math.abs(sim.snapshot().characters[defenderIndex].x - previousX)).toBeCloseTo(defaultCharacter.movement.backwardWalkSpeed!);
+      expect(sim.snapshot().characters[defenderIndex].mode).toBe('moving');
       expect(sim.snapshot().hitEvents).toHaveLength(0);
     }
     expect(sim.snapshot().characters[attackerIndex].attack).toBeUndefined();
@@ -74,13 +76,13 @@ describe('guard and grounded movement', () => {
     expect(sim.snapshot().characters[1].x - sim.snapshot().characters[0].x).toBeCloseTo(defaultCharacter.collision.bodyWidth, 10);
   });
 
-  it('does not drag guard during startup at body contact', () => {
+  it('walks back during startup at body contact', () => {
     const advancing = attacker;
     const sim = new Simulation(config, [advancing, defaultCharacter]);
     for (let t = 0; t < 180; t += 1) step(sim, [forward, forward]);
     const x = sim.snapshot().characters[1].x;
     step(sim, [strike, back]);
-    expect(sim.snapshot().characters[1]).toMatchObject({ mode: 'blocking', x });
+    expect(sim.snapshot().characters[1].x).toBeGreaterThan(x);
     expect(sim.snapshot().hitEvents).toHaveLength(0);
   });
 
@@ -97,15 +99,18 @@ describe('guard and grounded movement', () => {
     const ai = 1 - defenderIndex;
     const sim = new Simulation(config, defenderIndex === 0 ? [defaultCharacter, attacker] : [attacker, defaultCharacter]);
     for (let t = 0; t < 180; t += 1) step(sim, [forward, forward]);
-    const x = sim.snapshot().characters[defenderIndex].x;
+    let x = sim.snapshot().characters[defenderIndex].x;
     const inputs = [back, back]; inputs[ai] = strike;
     step(sim, inputs);
     const held = [back, back]; held[ai] = neutral;
-    for (let t = 0; t < 30 && sim.snapshot().hitEvents.length === 0; t += 1) step(sim, held);
+    for (let t = 0; t < 30 && sim.snapshot().hitEvents.length === 0; t += 1) {
+      x = sim.snapshot().characters[defenderIndex].x;
+      step(sim, held);
+    }
     const hit = sim.snapshot();
     expect(hit.hitEvents[0]).toMatchObject({ outcome: 'block', pushback: 4 });
     expect(hit.characters[defenderIndex].health).toBe(defaultCharacter.maxHealth);
-    const displaced = x + (defenderIndex === 0 ? -4 : 4);
+    const displaced = x + (defenderIndex === 0 ? -1 : 1) * (4 + defaultCharacter.movement.backwardWalkSpeed!);
     expect(hit.characters[defenderIndex].x).toBe(displaced);
     for (let t = 0; t < 5; t += 1) {
       step(sim, held);

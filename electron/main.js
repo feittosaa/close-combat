@@ -71,5 +71,6 @@ const start = async () => {
   await window.loadURL('app://game/index.html');
 };
 
+ipcMain.on('quit', () => app.quit());
 app.whenReady().then(start);
 app.on('window-all-closed', () => app.quit());

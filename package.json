@@ -19,6 +19,8 @@
     "sprites:apply-scales": "vite-node scripts/apply-sprite-scales.ts",
     "dev:apply": "vite-node scripts/apply-dev-overrides.ts",
     "combos:find": "vite-node scripts/find-combo-routes.ts",
+    "assets:pull": "vite-node scripts/media-assets.ts pull",
+    "assets:push": "vite-node scripts/media-assets.ts push",
     "package:assets": "vite-node scripts/package-assets.ts",
     "electron": "electron .",
     "package:app": "npm run build && npm run package:assets && electron-builder"

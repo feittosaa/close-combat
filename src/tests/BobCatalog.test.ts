@@ -335,8 +335,9 @@ describe('manual Bob catalogue', () => {
 
   it.each(['flying-kick-light','flying-kick-heavy'])('%s protects Bob only against projectiles', id => {
     const kick=move(id);
-    expect(kick.invulnerability).toBeUndefined();
-    expect(kick.projectileInvulnerable).toBe(true);
+    // Imune a projéteis só no ar: ao pousar, o Bob pode ser punido.
+    expect(kick.invulnerability).toMatchObject({ kind: 'projectile' });
+    expect(kick.invulnerability!.until).toBeLessThan(kick.startup + kick.activeFrames + kick.recovery);
   });
 
   it.each([0,1])('gates ultimate and respects guard on either side for player %i', player => {
@@ -358,11 +359,13 @@ describe('manual Bob catalogue', () => {
   it.each(['tomato-light', 'tomato-heavy'])('%s bloqueado de perto é punido e a distância não pode ser repetido em sequência', id => {
     const throwBlocked = (distance: number) => {
       const sim = create(distance), back = input('B');
-      for (const direction of ['D', 'DF'] as const) sim.stepFrame([input(direction), back]);
-      sim.stepFrame([input('F', [move(id).input.buttons[0]]), back]);
+      for (const direction of ['D', 'DF'] as const) sim.stepFrame([input(direction), N]);
+      sim.stepFrame([input('F', [move(id).input.buttons[0]]), N]);
       let blocked = false;
       for (let i = 0; i < 200 && (!blocked || sim.snapshot().hitstopFramesRemaining || sim.snapshot().characters[1].mode === 'blockstun'); i++) {
-        sim.stepFrame([N, back]);
+        const snapshot = sim.snapshot();
+        const incoming = snapshot.projectiles.some(shot => Math.abs(shot.x - snapshot.characters[1].x) < 100);
+        sim.stepFrame([N, distance <= 100 ? input('DB') : incoming ? back : N]);
         blocked ||= sim.snapshot().hitEvents.some(event => event.outcome === 'block');
       }
       expect(blocked).toBe(true);

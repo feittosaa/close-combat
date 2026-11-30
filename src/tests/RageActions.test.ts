@@ -88,7 +88,7 @@ describe('rage actions', () => {
     expect(sim.snapshot().frame).toBe(frozenAt);
     step(sim, input(['1']), { ...input(), direction: 'B' });
     step(sim, input(['1']), { ...input(), direction: 'B' });
-    expect(['blocking', 'blockstun']).toContain(sim.snapshot().characters[1].mode);
+    expect(sim.snapshot().characters[1].mode).toBe('blockstun');
   });
   it('does not consume rage for recovery while grounded or without enough rage', () => {
     const sim = setup(); const state = (sim as unknown as { characters: ReturnType<Simulation['snapshot']>['characters'] }).characters[1];

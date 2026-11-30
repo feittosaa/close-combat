@@ -17,8 +17,9 @@ it.each([0,1])('chooses front/back for both throws when the command starts, even
     const sim=new Simulation(config,undefined,{training:true,initialDistance:48});
     step(sim); // Resolve initial body overlap before measuring throw displacement.
     const initial=sim.snapshot().characters;const sign=initial[player].facing==='right'?1:-1;
-    const distance=Math.abs(initial[0].x-initial[1].x);
     step(sim,player,input(direction,move.input.buttons),input('B'));
+    const positions = sim.snapshot().characters;
+    const distance = Math.abs(positions[0].x - positions[1].x);
     expect(sim.snapshot().characters[player].attack).toMatchObject({moveId:move.id,throwDirection:direction==='B'?'backward':'forward'});
     // Choosing another direction during preparation does not replace the captured choice.
     step(sim,player,input(direction==='B'?'F':'B'));

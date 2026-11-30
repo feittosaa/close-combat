@@ -2278,17 +2278,12 @@
     "steps": [
      {
       "wait": 4,
-      "command": "d,df,f,2"
-     },
-     {
-      "wait": 39,
       "command": "d,db,b,3"
      }
     ],
-    "hits": 2,
-    "damage": 260,
+    "hits": 1,
+    "damage": 140,
     "moveIds": [
-     "grab-slam",
      "grab-low"
     ]
    },
