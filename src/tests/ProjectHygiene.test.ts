@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import assetsLock from '../../assets.lock.json';
 
 const normalize = (path: string): string => {
   const parts: string[] = [];
@@ -24,9 +25,14 @@ describe('Project asset and documentation hygiene', () => {
       { eager: true, query: '?url', import: 'default' },
     );
     const used = new Set<string>();
-    // Mídia embutida num Markdown com `![texto](caminho)` conta como consumida.
+    const mediaPaths = new Map(Object.entries(assetsLock.files).map(([path, hash]) => [`${assetsLock.baseUrl}/media/${hash}`, path]));
     for (const [key, text] of Object.entries(markdown)) {
-      for (const match of text.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) used.add(relativeTo(projectPath(key), match[1]));
+      for (const match of text.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
+        const ref = match[1];
+        const localMedia = mediaPaths.get(ref);
+        if (localMedia) used.add(localMedia);
+        else if (!/^https?:\/\//.test(ref)) used.add(relativeTo(projectPath(key), ref));
+      }
     }
     const code = import.meta.glob<string>('../**/*.ts', { eager: true, query: '?raw', import: 'default' });
     for (const [key, source] of Object.entries(code)) {

@@ -54,4 +54,8 @@ __pycache__/
 /assets/**/*.mp3
 /assets/**/*.ogg
 /assets/**/*.mp4
+/src/assets/**/*.woff
+/src/assets/**/*.woff2
+/docs/media/*.jpg
+/docs/media/*.mp4
 *.part

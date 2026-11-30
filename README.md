@@ -2,7 +2,7 @@
 
 Jogo de luta 2D para navegador de computador, com arte ilustrada original, simulação determinística e foco em leitura de ações, domínio de distância, pressão e defesa.
 
-[![Momentos de luta de Close Combat em diferentes cenários: clique para ver o vídeo](docs/media/lutas-close-combat.jpg)](docs/media/lutas-close-combat.mp4)
+[![Momentos de luta de Close Combat em diferentes cenários: clique para ver o vídeo](https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/media/8c27e026f311c14641f3eb4a9c3cc9fe25417738424e9b2524afc2a3ea8b1bae)](https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/media/40edccfaf9e1de87987ad657641e1fdb5c91df5404096998d4d4db855d2f080a)
 
 *Texas em ação: um combo quebrado por combo breaker, um combo completo, a ultimate dela na Praia e a ultimate do SM0G-000 contra ela. Clique na imagem para ver o vídeo.*
 
@@ -52,7 +52,7 @@ npm run assets:pull
 npm run dev
 ```
 
-Imagens, áudios e vídeos do jogo ficam fora do Git, num bucket R2. O arquivo `assets.lock.json` registra o hash de cada mídia, e `npm run assets:pull` baixa o que falta ou mudou. Rode-o de novo depois de um `git pull` que altere o lock. Quem altera mídias envia com `npm run assets:push`, que exige o `rclone` configurado com acesso ao bucket, e commita o lock atualizado.
+Imagens, áudios, fontes tipográficas e vídeos ficam no Cloudflare R2. O arquivo `assets.lock.json` registra o hash de cada mídia, e `npm run assets:pull` baixa o que falta ou mudou. Rode-o de novo depois de um `git pull` que altere o lock. Quem altera mídias envia com `npm run assets:push`, que exige o `rclone` configurado com acesso ao bucket, e commita o lock atualizado.
 
 ## Validar
 

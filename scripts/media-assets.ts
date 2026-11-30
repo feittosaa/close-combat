@@ -10,8 +10,8 @@ import { dirname, join } from 'node:path';
  *   npm run assets:push   uploads new content with rclone (`ASSETS_REMOTE`) and rewrites the lock.
  */
 const LOCK = 'assets.lock.json';
-const ROOTS = ['src/assets', 'assets'];
-const MEDIA = /\.(png|jpe?g|webp|wav|mp3|ogg|mp4)$/i;
+const ROOTS = ['src/assets', 'assets', 'docs/media'];
+const MEDIA = /\.(png|jpe?g|webp|wav|mp3|ogg|mp4|woff2?)$/i;
 const SKIPPED = /\/revisao\//; // heavy review sources stay only on the author's machine
 const remote = process.env.ASSETS_REMOTE ?? 'r2:close-combat-assets';
 
@@ -54,7 +54,7 @@ async function pull(): Promise<void> {
 
 async function push(): Promise<void> {
   const lock = readLock();
-  const paths = ROOTS.flatMap(walk).filter(path => MEDIA.test(path) && !SKIPPED.test(path)).sort();
+  const paths = ROOTS.filter(existsSync).flatMap(walk).filter(path => MEDIA.test(path) && !SKIPPED.test(path)).sort();
   const files: Record<string, string> = {};
   await each(paths, 8, async path => { files[path] = await sha256(path); });
   const uploaded = new Set(execFileSync('rclone', ['lsf', `${remote}/media`], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n'));
