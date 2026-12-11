@@ -150,7 +150,7 @@ export class CombatantView {
     const bobDrawing = bobResult || bobPose;
     if (bobDrawing && this.scene.textures?.exists(bobDrawing.texture)) {
       const sprite = this.sprites[0] ??= this.scene.add.image(0, 0, bobDrawing.texture, String(bobDrawing.frame)).setDepth(10);
-      this.colorEffect.apply(sprite, color, 'bob');
+      this.colorEffect.apply(sprite, color, bobDrawing.texture === 'bob-crouch' ? 'bob-crouch' : 'bob');
       sprite.setDepth(depth).setTexture(bobDrawing.texture, String(bobDrawing.frame)).setOrigin(.5, spinning ? .5 : bobDrawing.footAnchor)
         .setScale((bobDrawing.texture === 'bob-idle' ? bobIdleScale : bobSpriteScale) * ('scale' in bobDrawing ? bobDrawing.scale ?? 1 : 1) / getBobResolution(bobDrawing.texture) * spinWidth, (bobDrawing.texture === 'bob-idle' ? bobIdleScale : bobSpriteScale) * ('scale' in bobDrawing ? bobDrawing.scale ?? 1 : 1) / getBobResolution(bobDrawing.texture)).setAngle(0).setPosition(state.x + bobDrawing.offsetX, state.y + bobDrawing.offsetY - (spinning ? 90 : 0))
         .setFlipX(bobDrawing.flipX).setAlpha(1).setVisible(true);

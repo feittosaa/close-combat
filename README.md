@@ -1,10 +1,46 @@
 # Close Combat
 
-Jogo de luta 2D para navegador de computador, com arte ilustrada original, simulação determinística e foco em leitura de ações, domínio de distância, pressão e defesa.
+Jogo de luta 2D para Linux e Windows, com arte ilustrada original, simulação determinística e foco em leitura de ações, distância, pressão e defesa.
+
+**[Baixar Close Combat 0.1.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/0.1.0)** · [Instalação](#instalação) · [O que jogar](#estado-atual)
 
 [![Momentos de luta de Close Combat em diferentes cenários: clique para ver o vídeo](https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/media/8c27e026f311c14641f3eb4a9c3cc9fe25417738424e9b2524afc2a3ea8b1bae)](https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/media/40edccfaf9e1de87987ad657641e1fdb5c91df5404096998d4d4db855d2f080a)
 
 *Texas em ação: um combo quebrado por combo breaker, um combo completo, a ultimate dela na Praia e a ultimate do SM0G-000 contra ela. Clique na imagem para ver o vídeo.*
+
+## Instalação
+
+Abra [a página da versão 0.1.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/0.1.0) e escolha o instalador do seu sistema na seção **Assets**. Os pacotes são para computadores de 64 bits com processador Intel ou AMD.
+
+| Sistema | Arquivo |
+| --- | --- |
+| Linux | `Close-Combat-0.1.0-linux-x86_64.AppImage` |
+| Windows | `Close-Combat-0.1.0-windows-x64.exe` |
+
+### Linux
+
+1. Baixe o AppImage.
+2. Nas propriedades do arquivo, marque **Permitir executar como programa**. Se preferir usar o terminal, abra-o na pasta do download e rode o comando abaixo.
+
+   ```sh
+   chmod +x Close-Combat-0.1.0-linux-x86_64.AppImage
+   ```
+
+3. Abra o arquivo pelo gerenciador de arquivos ou execute-o pelo terminal.
+
+   ```sh
+   ./Close-Combat-0.1.0-linux-x86_64.AppImage
+   ```
+
+### Windows
+
+1. Baixe e abra o instalador `.exe`.
+2. Siga as etapas da instalação e abra **Close Combat** pelo menu Iniciar ou pelo atalho.
+3. Se o SmartScreen exibir um aviso sobre o instalador beta, confira se o arquivo veio da página oficial da versão. Depois selecione **Mais informações** e **Executar assim mesmo**.
+
+### Primeira vez no jogo
+
+Mantenha a conexão com a internet durante a primeira abertura. O jogo baixa e verifica os arquivos de arte e áudio. Quando o menu abrir, escolha **Tutorial** para aprender os controles ou **Treino** para experimentar os personagens.
 
 ## Proposta
 
@@ -42,7 +78,7 @@ Princípios do projeto:
 
 Os números, as listas de tarefas e a situação detalhada de cada peça ficam na [pipeline](pipeline.md); este resumo é só uma visão geral.
 
-## Executar
+## Executar em desenvolvimento
 
 Usar Node.js 22 e npm.
 

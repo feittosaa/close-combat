@@ -54,7 +54,10 @@ export interface CharacterState {
   hitFlashFrames: number;
   /** Presentation of the last SM0G-000 grab while the victim is held or recovering from it. */
   sm0gGrabReaction?: { moveId: string; startedFrame: number; startedLying: boolean };
+  /** Delayed impact of a captured opponent, after the initial grab and hitstop. */
+  grabImpact?: { kind: 'headbutt' | 'slam'; frame: number };
   rageAnimation?: { kind: 'breaker' | 'air-recovery'; startedFrame: number; airborne: boolean };
+  breakerAttackLockFrames?: number;
   perfectBlockStartedFrame?: number;
   hitReaction?: { level: 'low' | 'mid' | 'high'; startedFrame: number };
   grabbedStartedFrame?: number;

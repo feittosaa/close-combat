@@ -60,7 +60,7 @@ vec3 palette(vec3 color, vec3 drawn) {
   if (uPalette > 3.5 && uPalette < 4.5) return color * vec3(0.72, 0.5, 1.0);
   vec3 v = hsv(color);
   vec3 d = hsv(drawn);
-  if (uPalette > 4.5) {
+  if (uPalette > 4.5 && uPalette < 5.5) {
     // The suit's neon orange and amber (saturated and bright, unlike leather, hair and skin) turn cyan, keeping light and shade;
     // the olive jacket and the dark hair (read from the corrected colour, which aligns the sheets) only darken, to set this model apart.
     float orange = smoothstep(0.74, 0.82, d.y) * smoothstep(8.0, 14.0, d.x) * (1.0 - smoothstep(26.0, 30.0, d.x));
@@ -71,7 +71,7 @@ vec3 palette(vec3 color, vec3 drawn) {
     vec3 lit = mix(color, rgb(vec3(190.0 + (v.x - 30.0) * 0.5, v.y, v.z)), neon);
     return lit * (1.0 - 0.3 * olive - 0.2 * max(0.0, hair - olive));
   }
-  if (uPalette < 1.5) {
+  if (uPalette < 1.5 || uPalette > 5.5) {
     // The olive shirt, its shadows and the tie reach greener, duller tones in some sheets than in the idle.
     if (d.z < 0.745 && d.z > 0.078) {
       // Saturated orange at the low hue edge is blond hair or straw, not shirt: fade it out instead of cutting; the
@@ -79,7 +79,9 @@ vec3 palette(vec3 color, vec3 drawn) {
       float drawnShirt = d.x >= 27.0 && d.x <= 90.0 && d.y >= (d.x > 56.0 ? 0.3 : 0.38)
         ? max(smoothstep(30.0, 35.0, d.x), 1.0 - smoothstep(0.6, 0.72, d.y)) * (1.0 - smoothstep(80.0, 90.0, d.x)) : 0.0;
       float correctedShirt = smoothstep(0.35, 0.45, v.y) * smoothstep(60.0, 70.0, v.x) * (1.0 - smoothstep(125.0, 140.0, v.x));
-      float shirt = max(drawnShirt, correctedShirt);
+      float warmOlive = uPalette > 5.5 ? smoothstep(21.0, 25.0, d.x) * (1.0 - smoothstep(30.0, 35.0, d.x)) *
+        smoothstep(0.4, 0.48, d.y) * (1.0 - smoothstep(0.57, 0.64, d.y)) : 0.0;
+      float shirt = max(max(drawnShirt, correctedShirt), warmOlive);
       // Dark shadows the correction pushed past red (purple) take the shirt's base red.
       vec3 red = rgb(vec3(mod(355.0 + ((v.x > 180.0 ? 40.0 : v.x) - 40.0) * 0.35, 360.0), max(v.y, 0.9), min(v.z * 1.15, 1.0)));
       return mix(color, red, shirt);

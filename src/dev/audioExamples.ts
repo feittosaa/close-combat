@@ -44,7 +44,7 @@ export const audioExamples: Record<FightSoundEffect, { label: string; usage: str
   crow_flock: { label: 'Revoada do Bob', usage: 'No voo dos corvos da ultimate Revoada.', example: 'bob-crow' },
   sm0g_headbutt: { label: 'Cabeçada do SM0G-000', usage: 'No contato da cabeçada do agarrão com cabeçada.', example: 'sm0g-grab-headbutt' },
   sm0g_slam: { label: 'Batida no chão do SM0G-000', usage: 'Quando o agarrão ao chão bate o adversário no piso.', example: 'sm0g-grab-slam' },
-  wall_bounce: { label: 'Quique na parede', usage: 'Quando o corpo arremessado pelo arremesso distante do SM0G-000 bate na parede.', example: 'texas-wall-bounce' },
+  wall_bounce: { label: 'Quique na parede', usage: 'Quando um lutador arremessado bate na parede e quica.', example: 'texas-wall-bounce' },
   sm0g_rapid_punch: { label: 'Avanço do Soco veloz', usage: 'No avanço da ultimate Soco veloz do SM0G-000, sem impacto.', example: 'sm0g-ultimate-soco' },
   grab_spinning: { label: 'Agarrão giratório do SM0G-000', usage: 'No giro da ultimate Agarrão giratório do SM0G-000.', example: 'sm0g-ultimate-grab' },
   dynamite_light: { label: 'Dinamite acesa da Texas', usage: 'Na preparação da dinamite, quando o pavio é aceso.', example: 'texas-dynamite-throw' },

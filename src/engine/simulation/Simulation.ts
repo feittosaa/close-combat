@@ -1,4 +1,4 @@
-import { AIR_RECOVERY_FREEZE_FRAMES, BREAKER_FREEZE_FRAMES, BREAKER_PUSH_DISTANCE, BREAKER_PUSH_FRAMES, BREAKER_INVULNERABLE_FRAMES, RAGE_BAR, RAGE_BUFF_COST, RAGE_SEGMENT, RUSH_FREEZE_FRAMES } from '../combat/rage';
+import { AIR_RECOVERY_FREEZE_FRAMES, BREAKER_ATTACK_LOCK_FRAMES, BREAKER_FREEZE_FRAMES, BREAKER_PUSH_DISTANCE, BREAKER_PUSH_FRAMES, BREAKER_INVULNERABLE_FRAMES, RAGE_BAR, RAGE_BUFF_COST, RAGE_SEGMENT, RUSH_FREEZE_FRAMES } from '../combat/rage';
 import type { CharacterState, CharacterAnimationState, CharacterAttack } from '../characters/CharacterState';
 import { AttackResolver, type HitEvent } from '../combat/AttackResolver';
 import { defaultCharacter, type CharacterDefinition } from '../data/characters';
@@ -320,6 +320,9 @@ export class Simulation {
       const target = this.characters.find(c => c.characterId === this.pendingHeadbutt!.targetId);
       if (attacker?.attack?.moveId === this.pendingHeadbutt.moveId && target) {
         if (this.pendingHeadbutt.motion) Object.assign(target, this.pendingHeadbutt.motion);
+        if (this.pendingHeadbutt.moveId === 'grab-headbutt' || this.pendingHeadbutt.moveId === 'grab-slam') {
+          target.grabImpact = { kind: this.pendingHeadbutt.moveId === 'grab-headbutt' ? 'headbutt' : 'slam', frame: this.frame };
+        }
         if (this.pendingHeadbutt.moveId === 'grab-slam') {
           target.commandGrabbed = undefined; target.grabbedStartedFrame = undefined;
         }
@@ -963,6 +966,9 @@ export class Simulation {
     const contactX = this.characters.map(character => character.x);
     this.resolveBodies(); this.resolveScreenEdges(previousX); this.resolveWallBounces(previousX, contactX); this.updateFacing();
     this.characters.forEach((character,index)=>{
+      if (character.breakerAttackLockFrames && (character.breakerAttackLockFrames > 1 || character.grounded)) {
+        character.breakerAttackLockFrames -= 1;
+      }
       if (!character.commandGrabbed && !['hitstun','knockdown'].includes(character.mode)) character.sm0gGrabReaction = undefined;
       if (!character.attack || locked(character)) { character.chain = undefined; character.contactSequence = undefined; }
       const previous=previousAnimationStates[index];
@@ -1070,6 +1076,13 @@ export class Simulation {
         }
   }
   private readCommand(character: CharacterState, index: number, input: FrameInput): void {
+    if (character.breakerAttackLockFrames) {
+      this.ultimateHeld[index] = Boolean(input.ultimate);
+      this.parsers[index].update(input, this.frame, [], { airborne: !character.grounded, crouching: false });
+      this.parsers[index].clear(true);
+      this.pendingCommands[index] = undefined;
+      return;
+    }
     if (input.rageAction) { this.parsers[index].clear(); this.pendingCommands[index] = undefined; return; }
     if (this.pendingCommands[index] && this.pendingCommands[index]!.expires < this.frame) this.pendingCommands[index] = undefined;
     const moves = this.definitions[index].moves.filter(move => !move.comboOnly);
@@ -1102,16 +1115,21 @@ export class Simulation {
       this.rushChordHeld[index] = chord;
       if (chord) { if (chordStarted) this.startRush(character); return; }
       if (wasHeld) return;
+      const inStun = character.mode === 'hitstun' || character.mode === 'knockdown';
+      const combo = this.comboHistory.find(entry => entry.active && entry.targetId === character.characterId);
+      const opposingAttack = this.characters[1 - index].attack;
+      if (inStun && (combo?.usedUltimate || (opposingAttack && this.move(1 - index, opposingAttack.moveId)?.category === 'ultimate'))) return;
       if (character.rage >= RAGE_BUFF_COST && this.empowerSpecial(character, index)) return;
-      const combo = this.comboHistory.find(entry => entry.active && entry.hits >= 2 && entry.targetId === character.characterId);
+      if (!inStun) return;
+      const canBreak = combo && combo.hits >= 2;
       if (character.rage < RAGE_SEGMENT) {
-        if (combo && (character.mode === 'hitstun' || character.mode === 'knockdown')) this.noteEffect('breaker-fail', character);
+        if (canBreak) this.noteEffect('breaker-fail', character);
         return;
       }
-      if (combo && (character.mode === 'hitstun' || character.mode === 'knockdown')) {
+      if (canBreak) {
         character.rage -= RAGE_SEGMENT;
         this.breakCombo(index, combo.attackerId);
-      } else if (!input.buttons.size && !character.grounded && (character.mode === 'hitstun' || character.mode === 'knockdown')) {
+      } else if (!input.buttons.size && !character.grounded) {
         character.rage -= RAGE_SEGMENT;
         character.rageAnimation = {kind:'air-recovery', startedFrame:this.frame, airborne:true};
         character.mode = 'airborne'; character.remainingStateFrames = 0;
@@ -1166,6 +1184,7 @@ export class Simulation {
       // A fighter still in the air keeps its height and falls on its own; only grounded ones return to neutral.
       const inAir = !character.grounded;
       character.mode = inAir ? 'airborne' : 'neutral'; character.remainingStateFrames = 0; character.crouching = false; character.airDashUsed = false;
+      character.breakerAttackLockFrames = BREAKER_ATTACK_LOCK_FRAMES;
       if (!inAir) { character.y = this.config.arena.floorY; character.airborneStartedFrame = undefined; character.airborneElapsedFrames = undefined; }
       character.commandGrabbed = undefined; character.sm0gGrabReaction = undefined; character.knockdownBy = undefined;
       character.grabbedStartedFrame = undefined; character.grabbedHold = undefined; character.wakeupInvulnerabilityFrames = undefined;

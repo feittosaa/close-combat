@@ -75,5 +75,164 @@
       "chance": 100,
       "volume": 40
     }
+  ],
+  "crow_flock": [
+    {
+      "key": "sfx-crows_1",
+      "name": "crows_1.wav",
+      "chance": 66.67,
+      "volume": 100,
+      "seek": 0.045
+    },
+    {
+      "key": "sfx-crows_2",
+      "name": "crows_2.wav",
+      "chance": 33.33,
+      "volume": 100,
+      "seek": 0.198
+    }
+  ],
+  "rake_spin": [
+    {
+      "key": "sfx-whirlwind_rake_1",
+      "name": "whirlwind_rake_1.wav",
+      "chance": 33.33,
+      "volume": 80
+    },
+    {
+      "key": "sfx-whirlwind_rake_2",
+      "name": "whirlwind_rake_2.wav",
+      "chance": 66.67,
+      "volume": 60
+    }
+  ],
+  "sm0g_headbutt": [
+    {
+      "key": "sfx-headbutt_grab",
+      "name": "headbutt_grab.wav",
+      "chance": 100,
+      "volume": 80,
+      "seek": 0.11
+    }
+  ],
+  "sm0g_slam": [
+    {
+      "key": "sfx-groundslam",
+      "name": "groundslam.wav",
+      "chance": 100,
+      "volume": 50,
+      "seek": 0.409
+    }
+  ],
+  "dynamite_light": [
+    {
+      "key": "sfx-dynamiteprep",
+      "name": "dynamiteprep.wav",
+      "chance": 100,
+      "volume": 140
+    }
+  ],
+  "dynamite_throw": [
+    {
+      "key": "sfx-dynamitethrow",
+      "name": "dynamitethrow.wav",
+      "chance": 100,
+      "volume": 45,
+      "seek": 0.042
+    }
+  ],
+  "jump": [
+    {
+      "key": "sfx-jumptakeoff",
+      "name": "jumptakeoff.wav",
+      "chance": 100,
+      "volume": 40,
+      "seek": 0.312
+    }
+  ],
+  "air_recovery": [
+    {
+      "key": "sfx-airrecovery",
+      "name": "airrecovery.wav",
+      "chance": 100,
+      "volume": 110,
+      "seek": 0.895
+    }
+  ],
+  "body_fall": [
+    {
+      "key": "sfx-heavyfall_1",
+      "name": "heavyfall_1.wav",
+      "chance": 55.56,
+      "volume": 60,
+      "seek": 1.372
+    },
+    {
+      "key": "sfx-heavyfall_2",
+      "name": "heavyfall_2.wav",
+      "chance": 27.77,
+      "volume": 60,
+      "seek": 0.561
+    },
+    {
+      "key": "sfx-heavyfall_3",
+      "name": "heavyfall_3.wav",
+      "chance": 16.67,
+      "volume": 60,
+      "seek": 0.384
+    }
+  ],
+  "rage_buff": [
+    {
+      "key": "sfx-ragebuff",
+      "name": "ragebuff.wav",
+      "chance": 66.67,
+      "volume": 90
+    },
+    {
+      "key": "sfx-ragebuff_2",
+      "name": "ragebuff_2.wav",
+      "chance": 33.33,
+      "volume": 90
+    }
+  ],
+  "rush": [
+    {
+      "key": "sfx-rushactivation_1",
+      "name": "rushactivation_1.wav",
+      "chance": 66.67,
+      "volume": 80,
+      "seek": 0.204
+    },
+    {
+      "key": "sfx-rushactivation_2",
+      "name": "rushactivation_2.wav",
+      "chance": 33.33,
+      "volume": 80,
+      "seek": 0.214
+    }
+  ],
+  "knockout": [
+    {
+      "key": "sfx-knockout",
+      "name": "knockout.wav",
+      "chance": 100,
+      "volume": 120,
+      "seek": 0.034
+    }
+  ],
+  "combo_breaker": [
+    {
+      "key": "sfx-combo_breaker_1",
+      "name": "combo_breaker_1.wav",
+      "chance": 66.67,
+      "volume": 110
+    },
+    {
+      "key": "sfx-combo_breaker_2",
+      "name": "combo_breaker_2.wav",
+      "chance": 33.33,
+      "volume": 100
+    }
   ]
 }
