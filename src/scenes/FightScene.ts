@@ -221,6 +221,7 @@ export class FightScene extends Phaser.Scene {
       this.keyboardInputs = [new KeyboardInput(getPlayerLayout(0)), new KeyboardInput(getPlayerLayout(1))];
     }
     if (this.training) this.training.paused = this.paused;
+    this.fightSounds?.setPaused(this.paused);
     this.clearHeldInputs();
     this.simulation?.clearInputHistory();
     this.pauseMenu?.setVisible(this.paused);
@@ -624,6 +625,7 @@ export class FightScene extends Phaser.Scene {
     this.stageView?.destroy();
     this.stageView = undefined;
     this.simulation = undefined;
+    this.fightSounds?.reset();
     this.fightSounds = undefined;
     this.commandBuffers.forEach((buffer) => buffer.clear());
     this.inputHistories.forEach(history => history.clear());

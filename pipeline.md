@@ -2359,3 +2359,27 @@ Validação local: instalação reproduzível em diretório temporário, 1.154 t
 Preparação do repositório leve (2026-11-29): os 753 arquivos de mídia rastreados no checkout correspondem aos hashes de assets.lock.json. O novo histórico deve preservar esse manifesto, as fontes e docs/media. A exclusão do repositório antigo no GitHub fica a cargo do usuário.
 
 Recriação do GitHub (2026-11-29): o espelho local verificado em `.repo-migration/close-combat-backup.git` preserva os 271 commits originais até `6d9026c`, incluindo as mídias antigas. A primeira publicação teve dois commits e foi substituída após o usuário excluir o remoto. A segunda preserva os 271 commits, com as mídias removidas de cada revisão, mais o commit da migração para o R2. A conferência comparou autores, datas, mensagens e relações entre commits. Dois textos de commit passaram a apontar para o novo hash do commit que citavam. `main` e `development` usam o mesmo histórico. O manifesto da versão atual referencia 764 arquivos no R2, incluindo as fontes tipográficas e a demonstração do README.
+
+### Integração dos efeitos sonoros — 2026-12-11
+
+Os 24 WAVs gerados pelo usuário em `/home/feit/Downloads/audios closecombat` foram copiados para `src/assets/audio/effects/` com o conteúdo original. As duas gravações de agarrão giratório e as duas de combo breaker que já existiam também foram ligadas. Os sons acompanham a saída de projéteis, o movimento dos ataques, os impactos confirmados, a queda, o salto, as ações de rage e o K.O. O Redemoinho tem loop enquanto o Bob gira, com pausa e encerramento junto à luta. Os efeitos de cabeçada e batida no chão tocam no impacto posterior à captura. As quedas de lutadores derrubados usam o efeito de corpo no chão. Os volumes iniciais e os pontos de início que pulam silêncio são provisórios.
+
+`tomato.wav` atende aos dois lançamentos do Bob até haver gravações distintas. Os gatilhos de chute no vazio e de levantar do chão já respondem às ações e estão sem variantes. Os prompts correspondentes são **Light Tomato — release**, **Heavy Tomato — release**, **Missed Kick** e **Getting Up**, no arquivo `Close-Combat-audio-prompts.txt` da pasta de origem.
+
+Validação local: os 24 WAVs copiados têm o mesmo SHA-256 dos originais. TypeScript, build e suíte completa (1.158 testes) passaram. Em luta no Electron, os 28 arquivos dos grupos integrados carregaram. A conferência automatizada confirmou salto, soco no vazio, os dois lançamentos de tomate, preparação e lançamento de dinamite, Rush e início e fim do loop do Redemoinho. Aprovação auditiva pendente. As mídias novas estão no checkout local, com envio para o R2 e atualização de `assets.lock.json` pendentes de autorização.
+
+Correções após revisão em jogo: quando o round termina no pouso de um SM0G-000 nocauteado no ar, a animação avança pelos seis desenhos até a pose deitado. O áudio do Agarrão Giratório termina após os 68 quadros de giro, antes da pose final. O Redemoinho corta o áudio quando começa a recuperação e a Revoada quando sai o último corvo. O soco no vazio dispara no último quadro ativo, passa de 35% para 15% de volume e inicia a gravação em 0,555 s, em vez de 0,393 s.
+
+Validação local das correções: TypeScript, diff e suíte completa (1.162 testes) passaram. No Electron, a conferência automatizada verificou os seis desenhos do pouso, a pose deitado, o início e corte dos três áudios de ultimate e o disparo do soco no vazio. Avaliação auditiva do mix pendente.
+
+### Combo breaker, SM0G-000 e Bob — 2026-12-11
+
+- Uma reação à ultimate impede o combo breaker e o uso da mesma tecla para recuperação aérea, sem gasto de rage. Um breaker bem-sucedido reduz o empurrão do atacante de 90 para 45 unidades. Depois da pausa, ambos ficam 18 quadros sem iniciar golpes. Se um lutador estiver no ar, a trava dura pelo menos até o pouso. Comandos de ataque dados durante a trava são descartados.
+- SM0G-000: largura e altura das 22 hitboxes de ataque aumentaram 10% em torno do centro. A caminhada ficou 15% mais rápida para frente e para trás.
+- Bob: a segunda paleta recolore o oliva quente da camisa no agachamento parado nas duas qualidades, durante a renderização. O tomate forte sai em 18 quadros (fraco: 15), viaja a 6,9 unidades por quadro (fraco: 7,7) e recupera em 54 quadros (fraco: 50).
+
+Validação local: 1.167 testes passaram, incluindo a reprodução das rotas atuais do tutorial. TypeScript, build do Vite e diff passaram. No Electron, Canvas e WebGL exibiram a camisa vermelha no agachamento. A conferência automatizada também cobriu a trava após o breaker aéreo, a rage preservada durante o Redemoinho, o deslocamento e uma hitbox ativa do SM0G-000 e a saída e velocidade dos dois tomates. Busca de novas rotas interrompida por pedido do usuário.
+
+### Primeira versão beta — 0.1.0
+
+O checkout de publicação usa o histórico migrado para R2. Os 24 WAVs da integração de áudio foram enviados, e o manifesto passou a listar 788 mídias. O build em cópia isolada com `npm ci` passou com 1.167 testes e gerou cinco pacotes de mídia para a primeira abertura. O README público aponta para a tag `0.1.0` e traz os passos de instalação via AppImage no Linux e NSIS no Windows.

@@ -6,6 +6,7 @@ import { Simulation } from '../engine/simulation/Simulation';
 import { createGameConfig } from '../engine/data/gameConfig';
 import { texas } from '../engine/data/fighters/texas';
 import { bob } from '../engine/data/fighters/bob';
+import { sm0g } from '../engine/data/fighters/sm0g';
 import type { FrameInput } from '../input/types';
 
 vi.mock('../audio/fightSoundMix.json', () => ({ default: {} }));
@@ -123,7 +124,7 @@ it('rebalances additions and removals, including a silent group', () => {
   expect(selectSoundVariant(balanceSoundChances([]))).toBeUndefined();
 });
 
-it('plays lasso and landing sounds once at their corresponding transitions', () => {
+it('plays lasso and body fall sounds once at their corresponding transitions', () => {
   vi.spyOn(Math, 'random').mockReturnValue(0);
   const play = vi.fn();
   const sounds = new FightSounds({cache:{audio:{exists:()=>true}},sound:{play}} as never);
@@ -135,7 +136,137 @@ it('plays lasso and landing sounds once at their corresponding transitions', () 
   expect(play.mock.calls.filter(call=>call[0]==='sfx-lace_catch')).toHaveLength(1);
   expect(play.mock.calls.filter(call=>call[0]==='sfx-grab_1')).toHaveLength(1);
   expect(play.mock.calls.filter(call=>call[0]==='sfx-throw_1')).toHaveLength(1);
-  expect(play.mock.calls.filter(call=>call[0]==='sfx-landing_1')).toHaveLength(1);
+  expect(play.mock.calls.filter(call=>call[0]==='sfx-heavyfall_1')).toHaveLength(1);
+  expect(play.mock.calls.filter(call=>call[0]==='sfx-landing_1')).toHaveLength(0);
+});
+
+it('plays takeoff and landing for a jump and a swish only for a missed punch', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const play = vi.fn();
+  const sounds = new FightSounds({ cache: { audio: { exists: () => true } }, sound: { play } } as never, true);
+  const sim = new Simulation(createGameConfig(1024, 576), [bob, bob], { training: true, initialDistance: 350 });
+  const neutral: FrameInput = { direction: 'N', buttons: new Set() };
+  const tick = (input = neutral, target = neutral) => {
+    sim.stepFrame([input, target]);
+    const snapshot = sim.snapshot();
+    const played = play.mock.calls.length;
+    sounds.observe(snapshot);
+    if (play.mock.calls.slice(played).some(([key]) => key === 'sfx-missedpunch')) {
+      const move = bob.moves.find(candidate => candidate.id === 'light-punch')!;
+      expect(snapshot.characters[0].attack?.elapsedFrames).toBe(move.startup + move.activeFrames - 1);
+    }
+  };
+  tick({ ...neutral, direction: 'U' });
+  for (let i = 0; i < 90; i++) tick();
+  tick({ ...neutral, buttons: new Set(['1']) });
+  for (let i = 0; i < 60; i++) tick();
+  expect(play.mock.calls.map(([key]) => key)).toEqual(['sfx-jumptakeoff', 'sfx-landing_1', 'sfx-missedpunch']);
+  expect(play).toHaveBeenCalledWith('sfx-missedpunch', { volume: .15, seek: .555 });
+
+  for (const direction of ['N', 'B'] as const) {
+    play.mockClear();
+    sim.resetMatch(59);
+    sounds.reset();
+    const target = { ...neutral, direction };
+    tick({ ...neutral, buttons: new Set(['1']) }, target);
+    for (let i = 0; i < 60; i++) tick(neutral, target);
+    expect(play).not.toHaveBeenCalledWith('sfx-missedpunch', expect.anything());
+    expect(play.mock.calls.some(([key]) => /sfx-(hit|block|perfect_block)_1/.test(key))).toBe(true);
+  }
+});
+
+it.each([
+  ['1', 'headbutt_grab'],
+  ['2', 'groundslam'],
+] as const)('syncs the SM0G special on %s with its delayed impact after the grab', (button, asset) => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const play = vi.fn();
+  const sounds = new FightSounds({ cache: { audio: { exists: () => true } }, sound: { play } } as never, true);
+  const sim = new Simulation(createGameConfig(1024, 576), [sm0g, bob], { training: true, initialDistance: 65 });
+  const neutral: FrameInput = { direction: 'N', buttons: new Set() };
+  for (const direction of ['D', 'DF', 'F'] as const) {
+    sim.stepFrame([{ direction, buttons: new Set(direction === 'F' ? [button] : []) }, neutral]);
+    sounds.observe(sim.snapshot());
+  }
+  for (let i = 0; i < 100; i++) {
+    sim.stepFrame([neutral, neutral]);
+    const snapshot = sim.snapshot();
+    const played = play.mock.calls.filter(([key]) => key === `sfx-${asset}`).length;
+    sounds.observe(snapshot);
+    if (snapshot.hitEvents.length) expect(play).not.toHaveBeenCalledWith(`sfx-${asset}`, expect.anything());
+    if (played === 0 && play.mock.calls.some(([key]) => key === `sfx-${asset}`)) {
+      expect(snapshot.characters[1].health).toBeLessThan(snapshot.characters[1].maxHealth);
+      expect(snapshot.characters[1].grabImpact).toBeDefined();
+    }
+  }
+  expect(play.mock.calls.filter(([key]) => key === `sfx-${asset}`)).toHaveLength(1);
+});
+
+it('loops the rake only while Bob is spinning and ends it before recovery', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const loop = { play: vi.fn(), pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
+  const add = vi.fn(() => loop);
+  const sounds = new FightSounds({ cache: { audio: { exists: () => true } }, sound: { add, play: vi.fn() } } as never, true);
+  const sim = new Simulation(createGameConfig(1024, 576), [bob, bob], { training: true });
+  sim.fillTrainingRage();
+  const neutral: FrameInput = { direction: 'N', buttons: new Set() };
+  sim.stepFrame([{ ...neutral, ultimate: true }, neutral]);
+  sounds.observe(sim.snapshot());
+  expect(add).not.toHaveBeenCalled();
+  for (let i = 0; i < 200 && add.mock.calls.length === 0; i++) {
+    sim.stepFrame([neutral, neutral]);
+    sounds.observe(sim.snapshot());
+  }
+  expect(add).toHaveBeenCalledExactlyOnceWith('sfx-whirlwind_rake_1');
+  expect(loop.play).toHaveBeenCalledExactlyOnceWith({ loop: true, volume: .45, seek: 0 });
+  sounds.setPaused(true);
+  sounds.setPaused(false);
+  expect(loop.pause).toHaveBeenCalledTimes(1);
+  expect(loop.resume).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 200 && sim.snapshot().characters[0].mode !== 'recovery'; i++) {
+    sim.stepFrame([neutral, neutral]);
+    sounds.observe(sim.snapshot());
+    if (sim.snapshot().characters[0].mode !== 'recovery') expect(loop.destroy).not.toHaveBeenCalled();
+  }
+  expect(sim.snapshot().characters[0]).toMatchObject({ mode: 'recovery', attack: { moveId: 'rake-ultimate' } });
+  expect(loop.destroy).toHaveBeenCalledTimes(1);
+  sounds.reset();
+  expect(loop.destroy).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { fighter: sm0g, key: 'sfx-grab_spinning_1', distance: 56, normalEnd: true },
+  { fighter: sm0g, key: 'sfx-grab_spinning_1', distance: 56, normalEnd: false },
+  { fighter: bob, key: 'sfx-crows_1', distance: 300, normalEnd: true },
+])('bounds $key to its phase (normal end: $normalEnd)', ({ fighter, key, distance, normalEnd }) => {
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const sound = { play: vi.fn(), destroy: vi.fn() };
+  const add = vi.fn(() => sound);
+  const sounds = new FightSounds({ cache: { audio: { exists: () => true } }, sound: { add, play: vi.fn() } } as never, true);
+  const sim = new Simulation(createGameConfig(1024, 576), [fighter, bob], { training: true, initialDistance: distance });
+  sim.fillTrainingRage();
+  const neutral: FrameInput = { direction: 'N', buttons: new Set() };
+  const step = (input = neutral) => {
+    sim.stepFrame([input, neutral]);
+    const snapshot = sim.snapshot();
+    sounds.observe(snapshot);
+    return snapshot;
+  };
+  if (fighter === sm0g) step({ ...neutral, ultimate: true });
+  else for (const [index, direction] of (['B', 'F', 'B', 'F'] as const).entries()) {
+    step({ direction, buttons: new Set(index === 3 ? ['1', '2'] : []) });
+  }
+  expect(add).not.toHaveBeenCalled();
+  for (let i = 0; i < 250 && !add.mock.calls.length; i++) step();
+  expect(add).toHaveBeenCalledExactlyOnceWith(key);
+  if (!normalEnd) sounds.reset();
+  else {
+    let snapshot = sim.snapshot();
+    for (let i = 0; i < 300 && !sound.destroy.mock.calls.length; i++) snapshot = step();
+    if (fighter === sm0g) expect(snapshot.characters[0].attack?.elapsedFrames).toBe(20 + 68);
+    else expect(snapshot.projectiles.some(projectile => projectile.visual === 'crow')).toBe(false);
+  }
+  expect(sound.destroy).toHaveBeenCalledTimes(1);
 });
 
 it('plays the missed lasso sound as soon as the active frames end', () => {

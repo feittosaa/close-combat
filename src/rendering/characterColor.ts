@@ -39,13 +39,13 @@ export function outlineTrim(texture: string, frame: string | number, frameHeight
 }
 /**
  * Colour of one sprite, read by the shared pipeline (`palettePipeline.ts`) while it draws that sprite: the selective
- * alternate palette (`palette`: 0 none, 1 bob, 2 texas, 3 magic, 4 magic highlight, 5 sm0g) and, when `lit`, the stage light.
+ * alternate palette (see `PALETTE_CODES`) and, when `lit`, the stage light.
  * The sheet correction is read by the pipeline from the texture being drawn.
  */
 export interface CharacterColorData {
   palette: number; lit: boolean; exposure: number; shadow: readonly [number, number, number]; occlusion: number; volume: number; side: number; warmth: number;
 }
-export type Palette = 'none' | 'bob' | 'texas' | 'magic' | 'magic-highlight' | 'sm0g';
+export type Palette = 'none' | 'bob' | 'bob-crouch' | 'texas' | 'magic' | 'magic-highlight' | 'sm0g';
 /**
  * Stage lighting for a fighter: `exposure` scales the whole figure, `shadow` is the ambient colour taken by its dark tones,
  * `occlusion` deepens them, `volume` lightens each frame's top and darkens its feet, `side` lightens the side facing the brighter part of the stage and `warmth` is the flame light on the lit surfaces. Nothing rotates hue, so clothing keeps its colour.
@@ -119,13 +119,16 @@ export function palettePixel(r: number, g: number, b: number, palette: Palette, 
     const cyan = hsvToRgb(190 + (h - 30) * .5, max, saturation), shade = 1 - .3 * olive - .2 * Math.max(0, hair - olive);
     return [r, g, b].map((value, index) => Math.round((value + (cyan[index] - value) * neon) * shade)) as [number, number, number];
   }
-  if (palette === 'bob' && dv < 190 && dv > 20) {
+  if ((palette === 'bob' || palette === 'bob-crouch') && dv < 190 && dv > 20) {
     // Saturated orange at the low hue edge is blond hair or straw, not shirt: fade it out instead of cutting; the
     // green edge fades out too. Shirt shadows drawn olive-brown (some sheets) that the sheet correction turns green are shirt as well.
     const drawnShirt = dh >= 27 && dh <= 90 && ds >= (dh > 56 ? .3 : .38)
       ? Math.max(smoothstep(30, 35, dh), 1 - smoothstep(.6, .72, ds)) * (1 - smoothstep(80, 90, dh)) : 0;
     const correctedShirt = smoothstep(.35, .45, saturation) * smoothstep(60, 70, h) * (1 - smoothstep(125, 140, h));
-    const shirt = Math.max(drawnShirt, correctedShirt);
+    // The crouch sheet draws the shirt in a warmer, muted olive than the standing sheets.
+    const warmOlive = palette === 'bob-crouch' ? smoothstep(21, 25, dh) * (1 - smoothstep(30, 35, dh)) *
+      smoothstep(.4, .48, ds) * (1 - smoothstep(.57, .64, ds)) : 0;
+    const shirt = Math.max(drawnShirt, correctedShirt, warmOlive);
     if (!shirt) return [r, g, b];
     // Dark shadows the correction pushed past red (purple) take the shirt's base red.
     const red = hsvToRgb(355 + ((h > 180 ? 40 : h) - 40) * .35, Math.min(255, max * 1.15), Math.max(saturation, .9));
@@ -222,6 +225,6 @@ export class CharacterColorEffect {
   }
 }
 
-const PALETTE_CODES: Readonly<Record<Palette, number>> = { none: 0, bob: 1, texas: 2, magic: 3, 'magic-highlight': 4, sm0g: 5 };
+const PALETTE_CODES: Readonly<Record<Palette, number>> = { none: 0, bob: 1, texas: 2, magic: 3, 'magic-highlight': 4, sm0g: 5, 'bob-crouch': 6 };
 const isLit = (color: CharacterColor): boolean =>
   (color.exposure ?? 1) !== 1 || (color.occlusion ?? 0) > 0 || (color.volume ?? 0) > 0 || (color.side ?? 0) !== 0 || (color.warmth ?? 0) > 0 || (color.shadow ?? [1, 1, 1]).some(channel => channel !== 1);

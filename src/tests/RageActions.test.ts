@@ -4,7 +4,7 @@ import { createGameConfig } from '../engine/data/gameConfig';
 import { bob } from '../engine/data/fighters/bob';
 import type { CharacterDefinition } from '../engine/data/characters';
 import type { FrameInput, AttackButton } from '../input/types';
-import { AIR_RECOVERY_FREEZE_FRAMES, BREAKER_FREEZE_FRAMES } from '../engine/combat/rage';
+import { AIR_RECOVERY_FREEZE_FRAMES, BREAKER_ATTACK_LOCK_FRAMES, BREAKER_FREEZE_FRAMES, BREAKER_PUSH_DISTANCE } from '../engine/combat/rage';
 
 const input = (buttons: AttackButton[] = [], rageAction = false): FrameInput => ({ direction: 'N', buttons: new Set(buttons), rageAction });
 const light = bob.moves.find(move => move.id === 'light-punch')!;
@@ -117,7 +117,58 @@ describe('rage actions', () => {
     for (let i = 0; i < BREAKER_FREEZE_FRAMES - 1; i++) step(sim);
     expect(sim.snapshot().frame).toBe(frozen.frame);
     for (let i = 0; i < 20; i++) step(sim);
-    expect(before - sim.snapshot().characters[0].x).toBeGreaterThanOrEqual(80);
+    expect(before - sim.snapshot().characters[0].x).toBeCloseTo(BREAKER_PUSH_DISTANCE);
+  });
+
+  it('ignora a tentativa de breaker durante os acertos da ultimate e conserva a rage', () => {
+    const sim = setup(bob);
+    step(sim, { ...input(), ultimate: true });
+    for (let i = 0; i < 240 && !sim.snapshot().comboHistory.some(entry => entry.usedUltimate && entry.hits >= 2); i++) step(sim);
+    expect(sim.snapshot().comboHistory.at(-1)).toMatchObject({ active: true, usedUltimate: true, hits: 2 });
+    const before = sim.snapshot();
+    step(sim, input(), input([], true));
+    expect(sim.snapshot().characters[1].rage).toBe(before.characters[1].rage);
+    expect(sim.snapshot().characters[0].attack?.moveId).toBe('rake-ultimate');
+    expect(sim.snapshot().breakerNotices).toHaveLength(0);
+    expect(sim.snapshot().effectNotices.map(notice => notice.kind)).toEqual(['ultimate-spend']);
+  });
+
+  it('a reação aérea à ultimate conserva a rage mesmo depois de o atacante terminar o golpe', () => {
+    const sim = setup(bob);
+    step(sim, { ...input(), ultimate: true });
+    for (let i = 0; i < 240 && !sim.snapshot().comboHistory.at(-1)?.usedUltimate; i++) step(sim);
+    expect(sim.snapshot().comboHistory.at(-1)).toMatchObject({ usedUltimate: true, hits: 1 });
+    const { characters: [attacker, defender] } = sim as unknown as { characters: ReturnType<Simulation['snapshot']>['characters'] };
+    attacker.attack = undefined;
+    defender.grounded = false;
+    defender.y -= 80;
+    const rage = defender.rage;
+    step(sim, input(), input([], true));
+    expect(sim.snapshot().characters[1]).toMatchObject({ rage, mode: 'hitstun' });
+    expect(sim.snapshot().characters[1].rageAnimation).toBeUndefined();
+  });
+
+  it.each([false, true])('trava golpes de ambos após o breaker até a recuperação e o pouso (no ar: %s)', airborne => {
+    const airLight = { ...light, id: 'air-light-punch', airborne: true };
+    const sim = setup({ ...fighter, moves: [...fighter.moves, airLight] });
+    combo(sim);
+    if (airborne) {
+      const { characters } = sim as unknown as { characters: ReturnType<Simulation['snapshot']>['characters'] };
+      for (const character of characters) { character.grounded = false; character.y -= 230; }
+    }
+    step(sim, input(), input([], true));
+    for (let i = 0; i < BREAKER_FREEZE_FRAMES - 1; i++) step(sim);
+    for (let tick = 0; tick < 120; tick++) {
+      const before = sim.snapshot();
+      if (tick >= BREAKER_ATTACK_LOCK_FRAMES && before.characters.every(character => character.grounded)) break;
+      const attempt = input(tick % 2 ? ['1'] : []);
+      step(sim, attempt, attempt);
+      expect(sim.snapshot().characters.every(character => !character.attack)).toBe(true);
+    }
+    expect(sim.snapshot().characters.every(character => character.grounded && !character.breakerAttackLockFrames)).toBe(true);
+    step(sim);
+    step(sim, input(['1']), input(['1']));
+    expect(sim.snapshot().characters.every(character => character.attack?.moveId === 'light-punch')).toBe(true);
   });
 
   it('não permite breaker no primeiro golpe do combo', () => {
