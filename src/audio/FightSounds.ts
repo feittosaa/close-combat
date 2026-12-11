@@ -1,15 +1,21 @@
 import { RAGE_LEVEL } from '../engine/combat/rage';
 import type Phaser from 'phaser';
+import type { CharacterState } from '../engine/characters/CharacterState';
 import type { SimulationSnapshot } from '../engine/simulation/Simulation';
 import { getCharacterById } from '../engine/data/characters';
 import { getTexasSpriteLayers } from '../rendering/animations/texasSprites';
 import { TEXAS_GRAB_SHOTS } from '../engine/combat/texasGrab';
+import { SM0G_ULTIMATE_SPIN_FRAMES } from '../engine/combat/ultimateActivation';
 import { effectGain } from './audioSettings';
 import { getSm0gPose } from '../rendering/animations/sm0gSprites';
 
 import { fightSoundMix, selectSoundVariant, type FightSoundEffect } from './fightSoundCatalog';
 
 const PISTOL_DRAW_DELAY = 42;
+const rageSounds = { buff: 'rage_buff', breaker: 'combo_breaker' } as const;
+type UltimateSound = 'rake_spin' | 'crow_flock' | 'grab_spinning';
+type SoundState = Pick<CharacterState, 'attack' | 'grounded' | 'rush' | 'rageAnimation' | 'airborneStartedFrame' |
+  'wallBounceEffect' | 'grabImpact' | 'ultimateImpactFrame'> & { gettingUp: boolean };
 
 /** Presentation-only observer, sampled after each simulation tick. */
 export class FightSounds {
@@ -17,7 +23,11 @@ export class FightSounds {
   private projectiles = new Set<number>();
   private explosions = new Set<number>();
   private grabShots = new Set<string>();
-  private grounded = new Map<string, boolean>();
+  private previousFighters = new Map<string, SoundState>();
+  private ultimateSounds = new Map<string, { effect: UltimateSound; sound: Phaser.Sound.BaseSound }>();
+  private paused = false;
+  private lastRageNotice = -1;
+  private knockoutPlayed = false;
   private lastSteps = new Map<string, number>();
   private sm0gFootDrawing = new Map<string, number>();
   private lassoActive = new Set<string>();
@@ -40,7 +50,10 @@ export class FightSounds {
   private arcadeLossPlayed = false;
   constructor(private readonly scene: Phaser.Scene, private readonly training = false, private readonly arcade = false, private readonly winsToFinish = 2) {}
   reset(): void {
-    this.arms.clear(); this.projectiles.clear(); this.explosions.clear(); this.grabShots.clear(); this.grounded.clear(); this.lastSteps.clear(); this.sm0gFootDrawing.clear();
+    this.arms.clear(); this.projectiles.clear(); this.explosions.clear(); this.grabShots.clear(); this.previousFighters.clear(); this.lastSteps.clear(); this.sm0gFootDrawing.clear();
+    for (const { sound } of this.ultimateSounds.values()) sound.destroy();
+    this.ultimateSounds.clear();
+    this.lastRageNotice = -1; this.knockoutPlayed = false;
     this.lassoActive.clear(); this.lassoCaptures.clear(); this.grabCaptures.clear(); this.lassoHits.clear(); this.lassoMisses.clear(); this.kickFrames.clear(); this.dashing.clear(); this.ultimateReady.clear(); this.taunts.clear(); this.pendingDraws.clear();
     this.ultimateOwners.clear(); this.warned = false; this.resultPlayed = false; this.victoryAt = undefined; this.matchResultAt = undefined; this.round = 0; this.announcedRound = 0; this.arcadeLossPlayed = false;
   }
@@ -58,6 +71,87 @@ export class FightSounds {
       this.scene.sound.play(choice.key, { volume: effectGain(choice.volume / 100 * gain), ...(choice.seek ? { seek: choice.seek } : {}) });
     }
   }
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    for (const { sound } of this.ultimateSounds.values()) {
+      if (paused) sound.pause();
+      else sound.resume();
+    }
+  }
+  private updateUltimateSound(character: CharacterState, snapshot: SimulationSnapshot): void {
+    const { attack, characterId, fighterId, mode } = character;
+    let effect: UltimateSound | undefined;
+    if (snapshot.phase === 'fight' && !snapshot.ultimateActivation?.ownerIds.includes(characterId)) {
+      if (fighterId === 'bob') {
+        if (attack?.moveId === 'rake-ultimate' && (mode === 'startup' || mode === 'active')) effect = 'rake_spin';
+        else if (snapshot.projectiles.some(projectile => projectile.ownerId === characterId && projectile.visual === 'crow')) effect = 'crow_flock';
+      } else if (fighterId === 'sm0g' && attack?.moveId === 'ultimate-grab' && attack.hitOutcome === 'hit') {
+        const startup = attack.startupFrames ?? getCharacterById(fighterId)!.moves.find(move => move.id === attack.moveId)!.startup;
+        const spinFrame = attack.elapsedFrames - startup;
+        if (spinFrame >= 0 && spinFrame < SM0G_ULTIMATE_SPIN_FRAMES) effect = 'grab_spinning';
+      }
+    }
+    const previous = this.ultimateSounds.get(characterId);
+    if (previous?.effect === effect) return;
+    previous?.sound.destroy();
+    this.ultimateSounds.delete(characterId);
+    if (!effect) return;
+    const choice = selectSoundVariant(fightSoundMix(effect));
+    if (!choice || !this.scene.cache.audio.exists(choice.key)) return;
+    const sound = this.scene.sound.add(choice.key);
+    sound.play({ loop: effect === 'rake_spin', volume: effectGain(choice.volume / 100), seek: choice.seek ?? 0 });
+    if (this.paused) sound.pause();
+    this.ultimateSounds.set(characterId, { effect, sound });
+  }
+  private observeAttack(character: CharacterState, previous?: CharacterState['attack']): void {
+    const attack = character.attack;
+    if (!attack) return;
+    const move = getCharacterById(character.fighterId)?.moves.find(candidate => candidate.id === attack.moveId);
+    if (!move) return;
+    const elapsed = attack.elapsedFrames;
+    const newAttack = previous?.moveId !== attack.moveId || previous.elapsedFrames > elapsed;
+    const priorElapsed = newAttack ? -1 : previous.elapsedFrames;
+    const crossed = (frame: number): boolean => priorElapsed < frame && elapsed >= frame;
+    const startup = attack.startupFrames ?? move.startup;
+
+    if (move.projectile?.visual === 'dynamite' && newAttack) this.play('dynamite_light');
+    if (attack.projectileId !== undefined && attack.projectileId !== previous?.projectileId) {
+      switch (move.projectile?.visual) {
+        case 'tomato': this.play(move.id === 'tomato-heavy' ? 'tomato_heavy_release' : 'tomato_light_release'); break;
+        case 'dynamite': this.play('dynamite_throw'); break;
+      }
+    }
+    if (character.fighterId === 'bob' && move.id.startsWith('flying-kick-') && crossed(startup)) this.play('flying_kick');
+    if (character.fighterId === 'sm0g' && move.id === 'ultimate-soco' && crossed(move.movement?.from ?? startup)) this.play('sm0g_rapid_punch');
+    if (!move.projectile && !attack.hasHit &&
+        (move.category === 'basic' || move.category === 'crouching' || move.category === 'power')) {
+      const activeEnd = startup + move.activeFrames;
+      if (crossed(activeEnd - 1) && (move.id.includes('punch') || move.id === 'crouch-uppercut')) this.play('whiff_punch');
+      if (crossed(activeEnd) && move.id.includes('kick')) this.play('whiff_kick');
+    }
+  }
+  private observeFighter(character: CharacterState, snapshot: SimulationSnapshot): void {
+    const { characterId, attack, grounded, rush, rageAnimation, airborneStartedFrame, wallBounceEffect,
+      grabImpact, ultimateImpactFrame, mode } = character;
+    const previous = this.previousFighters.get(characterId);
+    const gettingUp = grounded && mode === 'knockdown' && character.remainingStateFrames <= 9 && !character.commandGrabbed;
+    this.previousFighters.set(characterId, {
+      attack: attack && { ...attack }, grounded, rush, rageAnimation, airborneStartedFrame,
+      wallBounceEffect, grabImpact, ultimateImpactFrame, gettingUp,
+    });
+    if (mode === 'airborne' && character.airborneElapsedFrames === 1 && airborneStartedFrame !== previous?.airborneStartedFrame) this.play('jump');
+    if (previous?.grounded === false && grounded) this.play(mode === 'knockdown' ? 'body_fall' : 'landing');
+    if (ultimateImpactFrame !== undefined && ultimateImpactFrame !== previous?.ultimateImpactFrame) this.play('body_fall');
+    if (gettingUp && !previous?.gettingUp) this.play('getup');
+    if (grabImpact && grabImpact.frame !== previous?.grabImpact?.frame) this.play(grabImpact.kind === 'slam' ? 'sm0g_slam' : 'sm0g_headbutt');
+    if (wallBounceEffect && wallBounceEffect.frame !== previous?.wallBounceEffect?.frame) this.play('wall_bounce');
+    if (rageAnimation?.kind === 'air-recovery' && rageAnimation.startedFrame !== previous?.rageAnimation?.startedFrame) this.play('air_recovery');
+    if (rush && !previous?.rush) this.play('rush');
+
+    const activating = snapshot.ultimateActivation?.ownerIds.includes(characterId);
+    if (!activating) this.observeAttack(character, previous?.attack);
+    this.updateUltimateSound(character, snapshot);
+  }
   prepareRound(snapshot: SimulationSnapshot): void {
     if (this.training || snapshot.round === this.announcedRound) return;
     this.announcedRound = snapshot.round;
@@ -70,6 +164,15 @@ export class FightSounds {
       const announced = this.announcedRound;
       this.reset(); this.announcedRound = announced; this.round = snapshot.round;
       if (!this.training) this.play('start_fight');
+    }
+    if (!this.knockoutPlayed && snapshot.knockoutStartedAt !== undefined) {
+      this.knockoutPlayed = true;
+      this.play('knockout');
+    }
+    for (const notice of snapshot.effectNotices) {
+      if (notice.id <= this.lastRageNotice) continue;
+      this.lastRageNotice = notice.id;
+      if (notice.kind === 'buff' || notice.kind === 'breaker') this.play(rageSounds[notice.kind]);
     }
     if (this.arcade && !this.arcadeLossPlayed && snapshot.phase === 'match-over' && snapshot.matchWinnerId === 'player-2') {
       this.arcadeLossPlayed = true; this.play('lose_arcade_mode');
@@ -107,7 +210,10 @@ export class FightSounds {
       const heavy = move && (move.category === 'special' || move.category === 'ultimate' || move.input.buttons.includes('2') || move.input.buttons.includes('4'));
       if (move?.category === 'throw') { if (attacker?.fighterId !== 'texas') this.play('grab'); this.play('throw'); }
       if (event.moveId === 'crouch-heavy-kick' && attacker?.fighterId === 'texas') this.play('kick_on_the_ground');
-      this.play(event.moveId === 'push-away' && attacker?.fighterId === 'texas' ? 'push_hit' : heavy ? 'heavy_hit' : 'hit');
+      // The delayed headbutt and slam play at impact, after the capture.
+      if (attacker?.fighterId !== 'sm0g' || !['grab-headbutt', 'grab-slam'].includes(event.moveId)) {
+        this.play(event.moveId === 'push-away' && attacker?.fighterId === 'texas' ? 'push_hit' : heavy ? 'heavy_hit' : 'hit');
+      }
       if (event.context === 'counter-hit') this.play('counter_hit');
     }
     for (const character of snapshot.characters) {
@@ -118,9 +224,8 @@ export class FightSounds {
         if (!this.dashing.has(character.characterId) && !character.grounded) this.play('air_dash');
         this.dashing.add(character.characterId);
       } else if (this.dashing.delete(character.characterId) && character.fighterId === 'texas' && character.grounded &&
-        this.grounded.get(character.characterId) === true && snapshot.phase === 'fight') this.play('heavy_step');
-      if (this.grounded.get(character.characterId) === false && character.grounded) this.play('landing');
-      this.grounded.set(character.characterId, character.grounded);
+        this.previousFighters.get(character.characterId)?.grounded === true && snapshot.phase === 'fight') this.play('heavy_step');
+      this.observeFighter(character, snapshot);
       if (snapshot.phase === 'fight' && character.grounded && character.mode === 'moving') {
         if (character.fighterId === 'sm0g') this.sm0gStep(character, snapshot.frame);
         else {

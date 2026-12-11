@@ -17,17 +17,23 @@ const variants = {
   lace_draw: ['lace_draw'], lace_catch: ['lace_catch'], pistol_draw: ['pistol_draw'],
   ultimate_activation: ['ultimate_activation'], lose_arcade_mode: ['lose_arcade_mode'], round_timeout: ['round_timeout'],
   round_win: ['round_win'], urgent_10_seconds_left: ['urgent_10_seconds_left'],
-  tomato_light_release: [], tomato_heavy_release: [], flying_kick: [], rake_spin: [], crow_flock: [],
-  sm0g_headbutt: [], sm0g_slam: [], wall_bounce: [], sm0g_rapid_punch: [],
+  tomato_light_release: ['tomato'], tomato_heavy_release: ['tomato'],
+  flying_kick: ['flying_kick'], rake_spin: ['whirlwind_rake_1', 'whirlwind_rake_2'], crow_flock: ['crows_1', 'crows_2'],
+  sm0g_headbutt: ['headbutt_grab'], sm0g_slam: ['groundslam'],
+  wall_bounce: ['longthrowwallbounce_1', 'longthrowwallbounce_2'], sm0g_rapid_punch: ['rapidpunchburst'],
   grab_spinning: ['grab_spinning_1', 'grab_spinning_2'],
-  dynamite_light: [], dynamite_throw: [],
-  jump: [], whiff_punch: [], whiff_kick: [], air_recovery: [], body_fall: [], getup: [],
-  rage_buff: [], rush: [], knockout: [], combo_breaker: ['combo_breaker_1', 'combo_breaker_2'],
+  dynamite_light: ['dynamiteprep'], dynamite_throw: ['dynamitethrow'],
+  jump: ['jumptakeoff'], whiff_punch: ['missedpunch'], whiff_kick: [],
+  air_recovery: ['airrecovery'], body_fall: ['heavyfall_1', 'heavyfall_2', 'heavyfall_3'], getup: [],
+  rage_buff: ['ragebuff', 'ragebuff_2'], rush: ['rushactivation_1', 'rushactivation_2'],
+  knockout: ['knockout'], combo_breaker: ['combo_breaker_1', 'combo_breaker_2'],
 } as const;
 export type FightSoundEffect = keyof typeof variants;
 const volumes: Partial<Record<FightSoundEffect, number>> = {
   air_dash: 20, magical_shot: 39.2, magical_arms: 80, steps: 20, heavy_step: 20, sm0g_step: 60,
   hit: 115, heavy_hit: 115, block: 115, perfect_block: 115,
+  tomato_light_release: 55, tomato_heavy_release: 55, flying_kick: 50, rake_spin: 45, crow_flock: 55,
+  dynamite_light: 45, dynamite_throw: 55, jump: 30, whiff_punch: 15, air_recovery: 55,
 };
 // Keep 25 ms before each measured waveform peak to retain the impact's attack.
 const impactSeek: Readonly<Record<string, number>> = {
@@ -42,6 +48,11 @@ const impactSeek: Readonly<Record<string, number>> = {
   block_1: .045, hit_3: .045, counter_hit_1: .065, counter_hit_2: .025,
   steps_1: .045, air_dash_2: .085, magical_shot_1: .035, magical_shot_2: .095,
   lace_draw: .065, lace_catch: .065, kick_on_the_ground_2: .015, magic_explosion_1: .015,
+  tomato: .492, flying_kick: .073, crows_1: .045, crows_2: .198,
+  headbutt_grab: .110, groundslam: .409, longthrowwallbounce_1: .675, longthrowwallbounce_2: .618,
+  rapidpunchburst: .185, dynamitethrow: .042, jumptakeoff: .312, missedpunch: .555, airrecovery: .895,
+  heavyfall_1: 1.372, heavyfall_2: .561, heavyfall_3: .384,
+  rushactivation_1: .204, rushactivation_2: .214, knockout: .034,
 };
 export interface SoundVariant {
   key: string;

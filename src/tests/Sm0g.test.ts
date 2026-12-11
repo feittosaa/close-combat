@@ -1078,6 +1078,24 @@ it('o SM0G-000 derrotado no ar continua animando a queda depois do fim do round,
   expect(drawings).toEqual([...drawings].sort((a, b) => a - b));
 });
 
+it('o SM0G-000 termina o pouso mesmo quando o round acaba no quadro da aterrissagem', () => {
+  const config = createGameConfig(1024, 576);
+  const sim = new Simulation(config, [bob, { ...sm0g, maxHealth: 75 }], { initialDistance: 56 });
+  const neutral: FrameInput = { direction: 'N', buttons: new Set() };
+  for (const button of ['1', '1', '2'] as const) {
+    sim.stepFrame([{ ...neutral, buttons: new Set([button]) }, neutral]);
+    for (let tick = 0; tick < 90 && !sim.snapshot().hitEvents.length; tick++) sim.stepFrame([neutral, neutral]);
+  }
+  for (let tick = 0; tick < 150 && sim.snapshot().phase === 'fight'; tick++) sim.stepFrame([neutral, neutral]);
+  const { characters: [, target], roundEndedFrame } = sim.snapshot();
+  expect(roundEndedFrame).toBeDefined();
+  expect(target).toMatchObject({ grounded: true, health: 0, mode: 'knockdown' });
+  const pose = (ticks: number) => getSm0gPose(settleAfterRound(target, ticks, config.arena.floorY, config.movement.gravity, true), roundEndedFrame!);
+  expect(pose(1)).toEqual({ name: 'fall-landing', drawing: 0 });
+  expect(pose(7)).toEqual({ name: 'fall-landing', drawing: 3 });
+  expect(pose(13)).toEqual({ name: 'fall', drawing: 5 });
+});
+
 it('o último soco do 1,1,1 deixa o alvo em hitstun mais longo que a recuperação, para o combo continuar', () => {
   const sim = new Simulation(createGameConfig(1024,576), [sm0g, bob], {training:true, initialDistance:50});
   const press:FrameInput = {direction:'N',buttons:new Set(['1'])}, n:FrameInput = {direction:'N',buttons:new Set()};

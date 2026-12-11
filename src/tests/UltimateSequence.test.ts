@@ -116,15 +116,17 @@ it('freezes already flying projectiles, and simultaneous ultimates share one act
 
 it('gives the light tomato a shallow arc and heavy tomato a visibly higher arc, using the same collision coordinates',()=>{
   const heights:number[]=[];
+  const crouch = input('D');
   for(const id of ['tomato-light','tomato-heavy']){
     const sim=create(400);command(sim,id);const move=bob.moves.find(m=>m.id===id)!;
-    wait(sim,move.startup);const first=sim.snapshot().projectiles[0];
+    const inFlight = (frames: number) => { for (let i = 0; i < frames; i++) step(sim, N, 0, crouch); };
+    inFlight(move.startup);const first=sim.snapshot().projectiles[0];
     expect(first).toBeDefined();const y=first.y;
-    wait(sim,10);const later=sim.snapshot().projectiles[0];
+    inFlight(10);const later=sim.snapshot().projectiles[0];
     expect(later.y).toBeLessThan(y);heights.push(y-later.y);
     const box=sim.snapshot().activeHitboxes.find(b=>b.attackId===id)!;
     expect(box.y).toBeCloseTo(later.y+move.hitbox.yOffset);
-    wait(sim,Math.ceil(-move.projectile!.verticalSpeed!/move.projectile!.gravity!)+2-11);expect(sim.snapshot().projectiles[0].verticalVelocity).toBeGreaterThan(0);
+    inFlight(Math.ceil(-move.projectile!.verticalSpeed!/move.projectile!.gravity!)+2-11);expect(sim.snapshot().projectiles[0].verticalVelocity).toBeGreaterThan(0);
   }
   expect(heights[1]).toBeGreaterThan(heights[0]);
 });

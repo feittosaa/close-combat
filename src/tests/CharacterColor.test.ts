@@ -60,6 +60,18 @@ it('scopes canvas coloring to the fighter and updates it without wrapping repeat
   expect(context.restore).toHaveBeenCalledOnce();
 });
 
+it('turns the muted olive of Bob’s crouching shirt red while keeping the trousers and skin', () => {
+  for (const shirt of [[145, 103, 70], [148, 105, 72]] as const) {
+    const [r, g, b] = shirt;
+    const [red, green] = palettePixel(r, g, b, 'bob-crouch');
+    expect(red).toBeGreaterThan(green * 3);
+    expect(palettePixel(r, g, b, 'bob')).toEqual(shirt);
+  }
+  for (const [r, g, b] of [[139, 70, 52], [246, 161, 112]] as const) {
+    expect(palettePixel(r, g, b, 'bob-crouch')).toEqual([r, g, b]);
+  }
+});
+
 it('lights a fighter near a flame and follows the layer parallax', () => {
   const original = getStageById('saloon')!;
   const flame = original.layers.find(layer => layer.id.startsWith('chama-'))!;

@@ -108,9 +108,12 @@ function settledTexas(state: CharacterState): CharacterState {
     pushbackMotion: undefined, throwPull: undefined } : state;
 }
 /** The drawings of a fighter's current state, `ticks` frames further along. */
-const agedByRoundEnd = (state: CharacterState, ticks: number): Pick<CharacterState, 'stateStartedFrame' | 'hitReaction'> => ({
+const agedByRoundEnd = (state: CharacterState, ticks: number): Pick<CharacterState, 'stateStartedFrame' | 'hitReaction' | 'animationTransition'> => ({
   stateStartedFrame: state.stateStartedFrame - Math.max(0, ticks),
   ...(state.hitReaction ? { hitReaction: { ...state.hitReaction, startedFrame: state.hitReaction.startedFrame - Math.max(0, ticks) } } : {}),
+  ...(state.animationTransition ? { animationTransition: {
+    ...state.animationTransition, startedFrame: state.animationTransition.startedFrame - Math.max(0, ticks),
+  } } : {}),
 });
 
 /** A fighter who did not lose the round goes back to the idle stance, whatever he was doing when it ended. */
