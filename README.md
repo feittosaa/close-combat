@@ -4,7 +4,7 @@ Jogo de luta 2D para Linux e Windows, com arte ilustrada original, simulação d
 
 **[Baixar Close Combat 0.1.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/0.1.0)** · [Instalação](#instalação) · [O que jogar](#estado-atual)
 
-[![Momentos de luta de Close Combat em diferentes cenários: clique para ver o vídeo](https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/media/8c27e026f311c14641f3eb4a9c3cc9fe25417738424e9b2524afc2a3ea8b1bae)](https://pub-4def06b277c5467788b311eb6a6f892e.r2.dev/media/40edccfaf9e1de87987ad657641e1fdb5c91df5404096998d4d4db855d2f080a)
+https://github.com/user-attachments/assets/21929ce5-e1cd-4aba-ba85-ee79692f0ef8
 
 *Texas em ação: um combo quebrado por combo breaker, um combo completo, a ultimate dela na Praia e a ultimate do SM0G-000 contra ela. Clique na imagem para ver o vídeo.*
 
