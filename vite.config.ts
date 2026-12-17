@@ -208,4 +208,11 @@ function holdReloads(server: ViteDevServer): (save: () => Promise<void>) => Prom
   };
 }
 
-export default defineConfig({ plugins: [spriteIntake(), developerSaving()] });
+/** Generated copies of the game (builds, installers, reviews) stay out of the dependency scan and the watcher. */
+const GENERATED = ['release', 'review'];
+
+export default defineConfig({
+  plugins: [spriteIntake(), developerSaving()],
+  optimizeDeps: { entries: ['index.html'] },
+  server: { watch: { ignored: GENERATED.map(folder => `**/${folder}/**`) } },
+});
