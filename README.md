@@ -2,7 +2,7 @@
 
 Jogo de luta 2D para Linux e Windows, com arte ilustrada original, simulação determinística e foco em leitura de ações, distância, pressão e defesa.
 
-**[Baixar Close Combat 0.1.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/0.1.0)** · [Instalação](#instalação) · [O que jogar](#estado-atual)
+**[Baixar Close Combat 1.0.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/1.0.0)** · [Instalação](#instalação) · [O que jogar](#estado-atual)
 
 https://github.com/user-attachments/assets/21929ce5-e1cd-4aba-ba85-ee79692f0ef8
 
@@ -10,12 +10,12 @@ https://github.com/user-attachments/assets/21929ce5-e1cd-4aba-ba85-ee79692f0ef8
 
 ## Instalação
 
-Abra [a página da versão 0.1.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/0.1.0) e escolha o instalador do seu sistema na seção **Assets**. Os pacotes são para computadores de 64 bits com processador Intel ou AMD.
+Abra [a página da versão 1.0.0 Beta](https://github.com/feittosaa/close-combat/releases/tag/1.0.0) e escolha o instalador do seu sistema na seção **Assets**. Os pacotes são para computadores de 64 bits com processador Intel ou AMD.
 
 | Sistema | Arquivo |
 | --- | --- |
-| Linux | `Close-Combat-0.1.0-linux-x86_64.AppImage` |
-| Windows | `Close-Combat-0.1.0-windows-x64.exe` |
+| Linux | `Close-Combat-1.0.0-linux-x86_64.AppImage` |
+| Windows | `Close-Combat-1.0.0-windows-x64.exe` |
 
 ### Linux
 
@@ -23,13 +23,13 @@ Abra [a página da versão 0.1.0 Beta](https://github.com/feittosaa/close-combat
 2. Nas propriedades do arquivo, marque **Permitir executar como programa**. Se preferir usar o terminal, abra-o na pasta do download e rode o comando abaixo.
 
    ```sh
-   chmod +x Close-Combat-0.1.0-linux-x86_64.AppImage
+   chmod +x Close-Combat-1.0.0-linux-x86_64.AppImage
    ```
 
 3. Abra o arquivo pelo gerenciador de arquivos ou execute-o pelo terminal.
 
    ```sh
-   ./Close-Combat-0.1.0-linux-x86_64.AppImage
+   ./Close-Combat-1.0.0-linux-x86_64.AppImage
    ```
 
 ### Windows

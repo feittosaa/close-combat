@@ -2358,7 +2358,7 @@ Validação local: instalação reproduzível em diretório temporário, 1.154 t
 
 Preparação do repositório leve (2026-11-29): os 753 arquivos de mídia rastreados no checkout correspondem aos hashes de assets.lock.json. O novo histórico deve preservar esse manifesto, as fontes e docs/media. A exclusão do repositório antigo no GitHub fica a cargo do usuário.
 
-Recriação do GitHub (2026-11-29): o espelho local verificado em `.repo-migration/close-combat-backup.git` preserva os 271 commits originais até `6d9026c`, incluindo as mídias antigas. A primeira publicação teve dois commits e foi substituída após o usuário excluir o remoto. A segunda preserva os 271 commits, com as mídias removidas de cada revisão, mais o commit da migração para o R2. A conferência comparou autores, datas, mensagens e relações entre commits. Dois textos de commit passaram a apontar para o novo hash do commit que citavam. `main` e `development` usam o mesmo histórico. O manifesto da versão atual referencia 764 arquivos no R2, incluindo as fontes tipográficas e a demonstração do README.
+Recriação do GitHub (2026-11-29): o espelho local `.repo-migration/close-combat-backup.git` preservava os 271 commits originais até `6d9026c`, incluindo as mídias antigas; foi apagado a pedido do usuário em 2026-12-17, após conferir que os 271 commits estão no GitHub (as mídias antigas de cada revisão não foram mantidas). A primeira publicação teve dois commits e foi substituída após o usuário excluir o remoto. A segunda preserva os 271 commits, com as mídias removidas de cada revisão, mais o commit da migração para o R2. A conferência comparou autores, datas, mensagens e relações entre commits. Dois textos de commit passaram a apontar para o novo hash do commit que citavam. `main` e `development` usam o mesmo histórico. O manifesto da versão atual referencia 764 arquivos no R2, incluindo as fontes tipográficas e a demonstração do README.
 
 ### Integração dos efeitos sonoros — 2026-12-11
 
@@ -2383,3 +2383,7 @@ Validação local: 1.167 testes passaram, incluindo a reprodução das rotas atu
 ### Primeira versão beta — 0.1.0
 
 O checkout de publicação usa o histórico migrado para R2. Os 24 WAVs da integração de áudio foram enviados, e o manifesto passou a listar 788 mídias. O build em cópia isolada com `npm ci` passou com 1.167 testes e gerou cinco pacotes de mídia para a primeira abertura. O README público aponta para a tag `0.1.0` e traz os passos de instalação via AppImage no Linux e NSIS no Windows.
+
+### Versão 1.0.0 Beta — 2026-12-17
+
+Pedido do usuário: primeira versão oficial da beta, tag `1.0.0`, publicada como latest com o título "Close Combat 1.0.0 Beta". O jogo é o mesmo da `0.1.0`; entram a versão no `package.json`, o README apontando para a nova tag e a correção do `npm run dev`, que estourava a memória porque a busca de dependências do Vite percorria as cópias do jogo em `release/` e `.repo-migration/` (agora parte só do `index.html`, e o watcher ignora `release/` e `review/`).
